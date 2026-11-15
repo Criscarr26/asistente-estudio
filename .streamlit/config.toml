@@ -1,0 +1,16 @@
+# Tema de la interfaz. Se fija aqui para que el asistente se vea igual en
+# cualquier equipo y coincida con el diseno del reporte, en vez de heredar el
+# modo claro u oscuro del sistema de cada uno.
+[theme]
+base = "light"
+primaryColor = "#2e568a"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f6f8"
+textColor = "#191919"
+
+[server]
+headless = true
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false

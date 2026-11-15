@@ -1,0 +1,3 @@
+# Lo que hace falta solo para correr las pruebas.
+-r requirements.txt
+pytest>=8.0

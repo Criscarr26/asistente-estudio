@@ -1,0 +1,14 @@
+# Lo que genera el programa al usarse
+.venv/
+datos/
+modelos/
+registro/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Sistema
+Thumbs.db
+desktop.ini

@@ -1,0 +1,30 @@
+# Dependencias del asistente. Las versiones se fijan con >= y no con ==
+# porque todas respetan la compatibilidad hacia atras en estas interfaces;
+# lo que no se puede bajar es el minimo.
+
+# Canal de procesamiento
+av>=14.0
+faster-whisper>=1.1
+sentence-transformers>=3.3
+chromadb>=0.5.23
+scikit-learn>=1.5
+numpy>=1.26
+torch>=2.2
+
+# Materiales del aula: PDF, Word, PowerPoint y paginas guardadas
+pypdf>=5.1
+python-docx>=1.1
+python-pptx>=1.0
+beautifulsoup4>=4.12
+
+# Canal de consulta
+ollama>=0.4
+
+# Interfaz
+streamlit>=1.40
+
+# Conector de Microsoft Teams. Se instalan aunque el conector no se pueda
+# activar todavia: sin ellos el modulo no se puede ni importar para decir
+# por que no se puede activar.
+msal>=1.31
+keyring>=25.0
