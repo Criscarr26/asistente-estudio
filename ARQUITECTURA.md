@@ -79,7 +79,7 @@ para que lo que él ya ve llegue al asistente.
 
 ```
 Navegador del estudiante                    Asistente (este equipo)
-  campusvirtual.itla.edu.do                   127.0.0.1:8777
+  aulavirtual.itla.edu.do                   127.0.0.1:8777
   │                                             │
   │ el estudiante pulsa el marcador             │
   ├─ lib/ajax/service.php  (su sesión) ─────────┤

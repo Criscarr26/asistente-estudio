@@ -23,7 +23,7 @@ import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-ORIGEN = "https://campusvirtual.itla.edu.do"
+ORIGEN = "https://aulavirtual.itla.edu.do"
 PUERTO = 8777
 PUERTOS = range(PUERTO, PUERTO + 10)
 TOPE = 4 * 1024 * 1024          # 4 MB: de sobra para cualquier lista de materias

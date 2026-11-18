@@ -17,7 +17,7 @@ import pytest
 from asistente import almacen
 from conectores import campus, puente, teams
 
-AULA = "https://campusvirtual.itla.edu.do"
+AULA = "https://aulavirtual.itla.edu.do"
 
 
 def marca(y, m, d):

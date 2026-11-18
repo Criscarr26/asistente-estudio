@@ -1,12 +1,17 @@
 # -*- coding: utf-8 -*-
 """Aula Virtual del ITLA: sincronizar las materias del estudiante.
 
-Por que no hay cliente HTTP
----------------------------
-campusvirtual.itla.edu.do esta detras de Cloudflare con una regla que bloquea
-el acceso automatico. Comprobado el 14/11/2026, cualquier peticion que no
-venga de una sesion de navegador abierta por una persona recibe 403 y la
-pagina «Sorry, you have been blocked», y eso vale tanto para las paginas como
+Donde esta el aula, y por que no hay cliente HTTP
+-------------------------------------------------
+Hay dos sitios y es facil confundirlos. campusvirtual.itla.edu.do es el PORTAL
+del estudiante: perfil, solicitudes, seleccion de asignaturas, wallet. El
+Moodle con los cursos esta en aulavirtual.itla.edu.do, al que se llega
+pulsando «Aula Virtual» dentro del portal. Este conector habla con el segundo.
+
+Los dos estan detras de Cloudflare con una regla que bloquea el acceso
+automatico. Comprobado el 14 y el 17/11/2026 contra ambos: cualquier peticion
+que no venga de una sesion de navegador abierta por una persona recibe 403 y
+la pagina «Sorry, you have been blocked». Vale tanto para las paginas como
 para los dos puntos de entrada de servicios web de Moodle:
 
     login/token.php              -> 403 (challenge de Cloudflare)
@@ -24,6 +29,10 @@ Dandole la vuelta a quien hace la peticion. El estudiante ya esta dentro del
 aula con su propia sesion; lo que falta no es acceso, es un camino para que lo
 que el ya ve llegue al asistente. Eso lo hace un recolector que el estudiante
 ejecuta el mismo, con un clic, dentro de la pagina que ya tiene abierta:
+
+Comprobado contra el aula real el 17/11/2026: el recolector devuelve las
+materias matriculadas con su id, su nombre y sus fechas, y los plazos
+proximos. Los pasos son:
 
   1. El asistente levanta un puente en 127.0.0.1 (ver puente.py).
   2. El estudiante arrastra un marcador a su barra de favoritos, una sola vez.
@@ -46,7 +55,7 @@ import re
 
 from asistente import almacen
 
-SITIO = "https://campusvirtual.itla.edu.do"
+SITIO = "https://aulavirtual.itla.edu.do"
 
 
 class CargaInvalida(Exception):

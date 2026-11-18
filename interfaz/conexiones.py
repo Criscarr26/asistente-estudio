@@ -36,11 +36,12 @@ def _aula():
 
     with st.expander("Por qué hace falta un paso manual", expanded=False):
         st.markdown(
-            "El Aula Virtual está protegida por Cloudflare con una regla que "
-            "**bloquea el acceso automático**. Comprobado el 14 de noviembre de "
-            "2026: tanto `login/token.php` como `webservice/rest/server.php` "
-            "devuelven 403, y lo mismo pasa con un navegador de verdad cuando lo "
-            "conduce un programa, incluso con la sesión ya iniciada.\n\n"
+            "El Aula Virtual (`aulavirtual.itla.edu.do`, al que se llega desde el "
+            "portal) está protegida por Cloudflare con una regla que **bloquea el "
+            "acceso automático**. Comprobado el 14 y el 17 de noviembre de 2026: "
+            "tanto `login/token.php` como `webservice/rest/server.php` devuelven "
+            "403, y lo mismo pasa con un navegador de verdad cuando lo conduce un "
+            "programa, incluso con la sesión ya iniciada.\n\n"
             "Eso deja fuera la API, el scraping y la automatización del "
             "navegador. Y saltarse esa protección no es una opción: es el control "
             "que el ITLA ha puesto.\n\n"
@@ -61,7 +62,7 @@ def _aula():
     estilo.pasos([
         "Arrastra el botón de abajo a tu barra de favoritos del navegador. "
         "Si no la ves, pulsa Ctrl+Mayús+B.",
-        "Abre <b>campusvirtual.itla.edu.do</b> e inicia sesión como siempre.",
+        "Entra en <b>campusvirtual.itla.edu.do</b> y pulsa <b>Aula Virtual</b>: te lleva a <b>aulavirtual.itla.edu.do</b>, que es donde están los cursos.",
         "Ve a <b>Mis cursos</b> y pulsa el marcador que acabas de guardar.",
         "Vuelve aquí: las materias aparecen solas."])
 

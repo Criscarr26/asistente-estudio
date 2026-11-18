@@ -90,8 +90,12 @@
   var porCurso = {};
   try {
     var desde = Math.floor(Date.now() / 1000) - 60 * 60 * 24 * 60;
+    // El parametro se llama limitnum, no limit: con el nombre mal, Moodle
+    // responde «Detectado valor de parametro no valido» y nos quedamos sin
+    // plazos sin saber por que.
     var ev = await llamar("core_calendar_get_action_events_by_timesort",
-                          { limit: 100, timesortfrom: desde });
+                          { limitnum: 50, timesortfrom: desde,
+                            limittononsuspendedevents: true });
     ((ev && ev.events) || []).forEach(function (e) {
       var cid = e.course && e.course.id;
       if (!cid) return;
