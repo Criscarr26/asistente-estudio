@@ -151,6 +151,46 @@ HOJA = """
   .stButton>button:hover {border-color:var(--azul); color:var(--azul);}
   div[data-testid="stRadio"]>div {gap:5px;}
 
+  /* --- la navegacion ---
+     Es un radio de Streamlit, porque guarda su estado solo y sobrevive a los
+     repintados, pero no tiene por que parecerlo: en la pantalla son pestanas.
+     Se apunta por aria-label para no tocar los demas radios de la aplicacion,
+     como el del alcance de la consulta, que si deben verse como una lista. */
+  div[data-testid="stRadioGroup"][aria-label="Secciones"] {gap:7px;}
+  div[data-testid="stRadioGroup"][aria-label="Secciones"]
+    label[data-testid="stRadioOption"] {
+        padding:8px 17px; border-radius:11px; border:1px solid var(--linea);
+        background:var(--papel);
+        transition:background .14s ease, border-color .14s ease,
+                   box-shadow .14s ease;}
+  div[data-testid="stRadioGroup"][aria-label="Secciones"]
+    label[data-testid="stRadioOption"]:hover {
+        background:var(--suave); border-color:#ccd7e8;}
+  div[data-testid="stRadioGroup"][aria-label="Secciones"]
+    label[data-testid="stRadioOption"]>div>div:first-child {display:none;}
+  div[data-testid="stRadioGroup"][aria-label="Secciones"]
+    label[data-testid="stRadioOption"] p {
+        font-weight:600; font-size:14px; color:#44506a;}
+  div[data-testid="stRadioGroup"][aria-label="Secciones"]
+    label[data-selected="true"],
+  div[data-testid="stRadioGroup"][aria-label="Secciones"]
+    label[data-selected="true"]:hover {
+        background:linear-gradient(100deg, var(--marino), var(--azul));
+        border-color:transparent;
+        box-shadow:0 4px 12px rgba(15,43,91,.20);}
+  div[data-testid="stRadioGroup"][aria-label="Secciones"]
+    label[data-selected="true"] p {color:#fff;}
+
+  /* Streamlit rotula el selector de archivos en ingles y no deja traducirlo
+     desde Python. Se sustituye solo la etiqueta del boton; la linea de abajo
+     se deja tal cual porque son las extensiones admitidas, que hacen falta. */
+  [data-testid="stFileUploaderDropzone"] button
+    [data-testid="stMarkdownContainer"] p {font-size:0; line-height:0;}
+  [data-testid="stFileUploaderDropzone"] button
+    [data-testid="stMarkdownContainer"] p::after {
+        content:"Elegir archivo"; font-size:13.5px; line-height:1.4;
+        font-weight:560;}
+
   @media (max-width:640px){
     .block-container {padding-left:16px; padding-right:16px;}
     .cab {padding:15px 17px;} .cab .dcha {width:100%; margin-left:0;}

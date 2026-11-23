@@ -163,6 +163,15 @@ Un periodo que no es el activo suma otra penalización pequeña, porque lo de
 hace dos cuatrimestres puede estar desfasado. Pequeña, no eliminatoria: a veces
 es justo lo que se busca.
 
+> **Las reglas del chat solo se mandan si hay chat.** Al probar contra el corpus
+> real, con solo clases y documentos indizados, una respuesta terminó diciendo
+> «esto sale de un chat, no del material de la clase» sobre una grabación de
+> clase. La regla estaba siempre en el mensaje de sistema y le sugería al modelo
+> una distinción que en ese contexto no existía. Ahora las dos reglas de corpus
+> mixto se añaden solo cuando algún pasaje viene marcado como `estudiante`. Una
+> advertencia falsa sobre el origen de una cita hace exactamente el daño que la
+> advertencia quería evitar.
+
 ---
 
 ## 5. Cada fuente declara en qué unidad se cita

@@ -22,8 +22,8 @@ from interfaz import estilo
 from interfaz.inicio import barra, ir
 
 EJEMPLOS = ["¿Qué hay que entregar y para cuándo?",
-            "¿Qué explicó el profesor sobre el proyecto final?",
-            "¿Qué dijo sobre el uso de herramientas de inteligencia artificial?"]
+            "¿Qué se explicó en clase sobre el proyecto final?",
+            "¿Qué dicen los documentos del aula sobre cómo redactar los objetivos?"]
 
 TIPOS = {"clase": "Clases grabadas", "documento": "Documentos",
          "anuncio": "Anuncios", "tarea": "Enunciados", "mensaje": "Teams y chats"}

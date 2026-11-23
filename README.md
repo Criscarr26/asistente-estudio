@@ -50,7 +50,13 @@ No hace falta tarjeta gráfica.
 
 La primera vez crea su propio entorno, instala las dependencias y descarga los
 modelos. Tarda unos minutos y necesita conexión. A partir de la segunda vez
-arranca en segundos y funciona sin internet.
+arranca en menos de un minuto y funciona sin internet.
+
+El entorno **no** se crea dentro de esta carpeta, sino en
+`%LOCALAPPDATA%\asistente-estudio\entorno`, por el mismo motivo que los datos y
+los modelos: son varios gigabytes de archivos que se regeneran solos, y una
+carpeta sincronizada con la nube no es sitio para ellos. Si ya tenías un entorno
+en `.venv` o en `%USERPROFILE%\.venvs\asistente`, lo reutiliza.
 
 ---
 
@@ -197,9 +203,10 @@ pip install -r requirements-dev.txt
 pytest pruebas -q
 ```
 
-58 pruebas, sin red y sin aula: el modelo académico, la deduplicación de
+59 pruebas, sin red y sin aula: el modelo académico, la deduplicación de
 materias, el histórico, los filtros del índice, la seguridad del puente, la
-extracción de documentos y la unidad con la que se cita cada formato.
+extracción de documentos, la unidad con la que se cita cada formato y qué
+reglas recibe el modelo según lo que haya en el contexto.
 
 ---
 

@@ -13,7 +13,7 @@ import pytest
 from asistente import documentos
 from asistente.errores import FormatoNoAdmitido, SinTextoLegible
 from asistente.recuperacion import cita, procedencia
-from asistente.respuesta import _donde
+from asistente.respuesta import _donde, instrucciones_para
 
 
 def escribir(tmp_path, nombre, texto):
@@ -130,6 +130,27 @@ def test_el_contexto_avisa_al_modelo_de_lo_que_es_un_chat():
     assert "01:05" in cabecera and "CONVERSACIÓN" not in cabecera
     assert "sin identificar" in cabecera, \
         "sin diarización fiable hay que decirlo, no inventar un nombre"
+
+
+def test_la_regla_del_chat_solo_se_manda_si_hay_chat():
+    """Sin esto, el modelo advierte de un chat que no existe.
+
+    Pasó contra el corpus real: con solo clases y documentos indizados, la
+    respuesta terminaba en «esto sale de un chat, no del material de la clase»
+    hablando de una grabación de clase. La regla le sugería una distinción que
+    en ese contexto no había, y una advertencia falsa sobre el origen de una
+    cita hace justo el daño que la advertencia pretendía evitar.
+    """
+    clase = {"titulo": "Clase", "tipo": "clase", "autoridad": "oficial"}
+    doc = {"titulo": "Guía", "tipo": "documento", "autoridad": "oficial"}
+    chat = {"titulo": "Grupo", "tipo": "mensaje", "autoridad": "estudiante"}
+
+    limpio = instrucciones_para([clase, doc])
+    assert "chat" not in limpio and "ESTUDIANTES" not in limpio
+    assert "ÚNICAMENTE" in limpio, "las reglas de siempre siguen estando"
+
+    mixto = instrucciones_para([clase, chat])
+    assert "no del material de la clase" in mixto and "ESTUDIANTES" in mixto
 
 
 # --- documento real --------------------------------------------------------

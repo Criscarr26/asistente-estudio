@@ -22,9 +22,24 @@ Reglas que no puedes romper:
 2. Después de cada afirmación escribe entre corchetes el número del pasaje del que sale, así: [2]. Si una afirmación se apoya en dos, escribe [1][3].
 3. Si los pasajes no contienen la respuesta, dilo en una frase y no inventes.
 4. No menciones que existen "pasajes" ni expliques tu método: responde como quien recuerda la clase.
-5. Nunca escribas guiones largos.
+5. Nunca escribas guiones largos."""
+
+# Estas dos reglas solo se anaden cuando en el contexto hay de verdad un pasaje
+# de chat. Dejarlas siempre puestas sale caro: con un corpus que solo tiene
+# clases y documentos, el modelo acaba escribiendo «esto sale de un chat, no del
+# material de la clase» sobre una grabacion de clase, porque la regla le sugiere
+# una distincion que en ese contexto no existe. Comprobado contra el corpus real
+# el 23 de noviembre de 2026.
+REGLAS_MIXTAS = """
 6. No todos los pasajes valen lo mismo. Si uno viene marcado como CONVERSACIÓN ENTRE ESTUDIANTES y otro es material de clase, y dicen cosas distintas, quédate con el material de clase y advierte en una frase que en el chat se decía otra cosa.
 7. Si lo único que sostiene tu respuesta es una conversación entre estudiantes, dilo explícitamente: «esto sale de un chat, no del material de la clase»."""
+
+
+def instrucciones_para(pasajes):
+    """Las reglas que aplican a este contexto, y ninguna mas."""
+    hay_chat = any((p.get("autoridad") or "oficial") == "estudiante"
+                   for p in pasajes)
+    return INSTRUCCIONES + (REGLAS_MIXTAS if hay_chat else "")
 
 
 def _donde(p):
@@ -72,7 +87,7 @@ def _conversar(mensajes, temperatura=0.2):
 def redactar(pregunta, pasajes):
     """Devuelve el texto y la lista de pasajes realmente citados."""
     texto = _conversar([
-        {"role": "system", "content": INSTRUCCIONES},
+        {"role": "system", "content": instrucciones_para(pasajes)},
         {"role": "user", "content": "%s\n\nPregunta: %s" % (_contexto(pasajes), pregunta)},
     ])
     texto = texto.replace("—", ", ").replace("–", ", ")
