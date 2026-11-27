@@ -116,10 +116,51 @@ def _texto(valor):
 CODIGO = re.compile(r"\b([A-Z]{2,4})[\s-]?(\d{3,4})\b")
 SECCION = re.compile(r"[(\[]?\b(\d{4})\b[)\]]?\s*$")
 
+# El ITLA tiene ademas su propia forma de nombrar: «<Materia> <cuatrimestre>
+# <Docente>», como en «Proyecto Final TIA 2026-C-3 Rina Maria Familia». El
+# cuatrimestre del medio es el separador. Sin quitarlo, la materia se llamaria
+# con el nombre del docente pegado detras, y ese nombre viaja hasta las citas.
+PERIODO_EN_NOMBRE = re.compile(r"\s+(\d{4})-C-?(\d)\b\s*")
+DOCENTE_EN_RESUMEN = re.compile(r"Docente:\s*</strong>\s*([^<]+)", re.I)
+
+# Moodle no manda una entrega: manda los eventos de su calendario, y de una
+# misma tarea salen dos, «Vencimiento de X» y «X deberia ser completado». Son
+# la misma fila de la misma actividad y apuntan a la misma direccion, asi que
+# en la pantalla saldria dos veces lo mismo. Se queda una, y sin el adorno.
+ADORNO_EVENTO = (re.compile(r"^\s*vencimiento de\s+", re.I),
+                 re.compile(r"^\s*se cierra\s+", re.I),
+                 re.compile(r"\s+deber[ií]a ser completad[oa]\s*$", re.I))
+
+
+def _titulo_entrega(texto):
+    """El nombre de la actividad, sin la envoltura del evento de calendario."""
+    limpio = texto
+    for patron in ADORNO_EVENTO:
+        limpio = patron.sub("", limpio)
+    return limpio.strip() or texto
+
+
+def docente_de(curso):
+    """El docente, que Moodle no da en un campo propio pero si dos veces.
+
+    Primero en el resumen del curso, que el ITLA rellena con una ficha, y si
+    no, detras del cuatrimestre en el nombre largo. Sin esto las materias que
+    entran por el aula se quedan sin docente, y la pantalla las enseña peladas.
+    """
+    m = DOCENTE_EN_RESUMEN.search(str(curso.get("summary") or ""))
+    if m:
+        return _texto(m.group(1))
+    largo = _texto(curso.get("fullname") or "")
+    m = PERIODO_EN_NOMBRE.search(largo)
+    return _texto(largo[m.end():]) if m else ""
+
 
 def desmenuzar(nombre, nombre_corto=""):
     """Saca codigo, seccion y nombre limpio del titulo del curso."""
     crudo = _texto(nombre)
+    corte = PERIODO_EN_NOMBRE.search(crudo)
+    if corte:
+        crudo = crudo[:corte.start()].strip()
     codigo = None
     for candidato in (nombre_corto or "", crudo):
         m = CODIGO.search(_texto(candidato))
@@ -172,17 +213,23 @@ def interpretar(carga):
         fin = _fecha(c.get("enddate"))
         codigo_periodo, nombre_periodo = periodo_de(inicio.date() if inicio else None)
 
-        tareas = []
+        tareas, ya_vistas = [], set()
         for t in (c.get("tareas") or []):
             if not isinstance(t, dict) or not _texto(t.get("name") or t.get("titulo")):
                 continue
+            titulo = _titulo_entrega(_texto(t.get("name") or t.get("titulo")))
+            donde = t.get("url") or t.get("viewurl")
+            clave = donde or titulo.lower()
+            if clave in ya_vistas:
+                continue
+            ya_vistas.add(clave)
             vence = _fecha(t.get("timesort") or t.get("vence"))
             tareas.append({
                 "campus_id": str(t.get("id") or "") or None,
-                "titulo": _texto(t.get("name") or t.get("titulo")),
+                "titulo": titulo,
                 "vence": vence.strftime("%Y-%m-%d %H:%M") if vence else None,
                 "estado": "entregada" if t.get("entregada") else "pendiente",
-                "url": t.get("url") or t.get("viewurl"),
+                "url": donde,
             })
 
         salida.append({
@@ -190,7 +237,7 @@ def interpretar(carga):
             "nombre": nombre,
             "codigo": codigo,
             "seccion": seccion,
-            "docente": _texto(c.get("docente") or ""),
+            "docente": _texto(c.get("docente") or "") or docente_de(c),
             "url": c.get("viewurl") or ("%s/course/view.php?id=%s" % (SITIO, campus_id)),
             "inicio": inicio,
             "fin": fin,
@@ -281,8 +328,14 @@ def sincronizar(carga):
     }
     almacen.fijar_conexion(
         "campus", "conectado", cuenta=_texto(carga.get("usuario") or "") or None,
-        detalle="%d materias en %d periodos" % (resumen["materias"],
-                                                resumen["periodos"]),
+        # El plural a mano: «1 periodos» es una errata, y esta frase es lo
+        # primero que se lee en la pantalla de Conexiones. El ayudante que hace
+        # esto vive en interfaz/, y conectores/ no importa de interfaz/.
+        detalle="%d %s en %d %s" % (
+            resumen["materias"],
+            "materia" if resumen["materias"] == 1 else "materias",
+            resumen["periodos"],
+            "periodo" if resumen["periodos"] == 1 else "periodos"),
         sincronizado=True)
     almacen.anotar("campus: sincronizadas %d materias, %d entregas, periodo activo %s"
                    % (resumen["materias"], entregas, activo))

@@ -6,9 +6,11 @@ de las dos conexiones funciona de una manera rara y la otra no funciona
 todavia. Se hace aqui, con todas las letras, porque la alternativa es un
 boton que falla sin decir por que.
 """
+import html
 import json
 
 import streamlit as st
+import streamlit.components.v1 as componentes
 
 from asistente import almacen
 from conectores import campus, puente, teams
@@ -66,16 +68,35 @@ def _aula():
         "Ve a <b>Mis cursos</b> y pulsa el marcador que acabas de guardar.",
         "Vuelve aquí: las materias aparecen solas."])
 
-    st.markdown(
-        '<div style="margin:14px 0 6px"><a href="%s" '
+    # El marcador NO puede salir por st.markdown. Streamlit limpia el HTML que
+    # se le pasa y le arranca el «javascript:» del href, dejando un «#». El
+    # boton se veia igual de bien, se arrastraba igual de bien, y el favorito
+    # que quedaba no hacia absolutamente nada. Dentro de un componente va en su
+    # propio documento y llega intacto.
+    enlace = puente.marcador()
+    componentes.html(
+        '<!doctype html><meta charset="utf-8">'
+        '<style>body{margin:0;background:transparent;'
+        'font-family:system-ui,"Segoe UI",sans-serif}</style>'
+        '<a href="%s" draggable="true" onclick="return false" '
         'style="display:inline-block;background:linear-gradient(100deg,#0f2b5b,'
         '#1e4c8f);color:#fff;padding:11px 22px;border-radius:10px;'
         'text-decoration:none;font-weight:600;font-size:14px;'
-        'box-shadow:0 4px 14px rgba(15,43,91,.22)" '
-        'onclick="return false">⬇ Traer mis materias del ITLA</a></div>'
+        'box-shadow:0 4px 14px rgba(15,43,91,.22)">'
+        '⬇ Traer mis materias del ITLA</a>' % html.escape(enlace, quote=True),
+        height=62)
+    st.markdown(
         '<div class="fuentecilla">Arrástralo, no lo pulses aquí. Vale solo '
         'mientras el asistente esté abierto: la ficha cambia en cada arranque.'
-        '</div>' % puente.marcador(), unsafe_allow_html=True)
+        '</div>', unsafe_allow_html=True)
+
+    with st.expander("Si tu navegador no te deja arrastrarlo"):
+        st.caption(
+            "Crea el favorito a mano: clic derecho en la barra de favoritos, "
+            "«Añadir página», pon el nombre que quieras y pega esto en la "
+            "dirección. Pegar aquí sí funciona; escribirlo en la barra de "
+            "direcciones no, porque el navegador borra el «javascript:».")
+        st.code(enlace, language=None)
 
     # Lo que haya llegado por el puente.
     carga = puente.recoger()

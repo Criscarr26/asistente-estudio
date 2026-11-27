@@ -81,6 +81,67 @@ def test_las_entidades_html_se_limpian():
     assert "–" in tia["tareas"][1]["titulo"] or "-" in tia["tareas"][1]["titulo"]
 
 
+# --- lo que manda de verdad el aula del ITLA -------------------------------
+# Las capturas de arriba son las del modelo general de Moodle. El aula del
+# ITLA nombra sus cursos a su manera y manda dos eventos por cada entrega, y
+# eso solo se vio al sincronizar contra el aula real, el 26 de noviembre.
+def captura_itla():
+    return {
+        "sitio": AULA, "usuario": "4034",
+        "cursos": [{
+            "id": 2589,
+            "fullname": "Proyecto Final TIA 2026-C-3 Rina Maria Familia",
+            "shortname": "2026-C-3-1772-3244-TIA-800",
+            "summary": ("<p><strong>Información del Curso</strong></p><ul>"
+                        "<li><strong>Materia:</strong> Proyecto Final Tia</li>"
+                        "<li><strong>Código:</strong> TIA-800</li>"
+                        "<li><strong>Docente:</strong> Rina Maria Familia</li>"
+                        "<li><strong>Período:</strong> 2026-C-3</li></ul>"),
+            "startdate": AHORA_INI, "enddate": AHORA_FIN,
+            "tareas": [
+                {"id": 115331, "name": "Vencimiento de Enlace al Video Publicado",
+                 "timesort": marca(2026, 11, 28), "entregada": False,
+                 "url": AULA + "/mod/assign/view.php?id=246143"},
+                {"id": 115332,
+                 "name": "Enlace al Video Publicado debería ser completado",
+                 "timesort": marca(2026, 11, 28), "entregada": False,
+                 "url": AULA + "/mod/assign/view.php?id=246143"}]}]}
+
+
+def test_el_cuatrimestre_dentro_del_nombre_no_se_queda_pegado():
+    """«Proyecto Final TIA 2026-C-3 Rina Maria Familia» es nombre y docente.
+
+    Sin separarlos, la materia se llama con el nombre de la docente detras, y
+    ese nombre acaba saliendo en la cita de cada respuesta.
+    """
+    nombre, codigo, _ = campus.desmenuzar(
+        "Proyecto Final TIA 2026-C-3 Rina Maria Familia",
+        "2026-C-3-1772-3244-TIA-800")
+    assert nombre == "Proyecto Final TIA"
+    assert codigo == "TIA-800"
+
+
+def test_el_docente_sale_del_resumen_o_del_nombre():
+    """Moodle no trae un campo con el docente, pero el ITLA lo escribe dos veces."""
+    assert campus.docente_de(captura_itla()["cursos"][0]) == "Rina Maria Familia"
+    assert campus.docente_de(
+        {"fullname": "Seminario II 2026-C-3 Gregory Guillermo De La Rosa"}
+    ) == "Gregory Guillermo De La Rosa"
+    assert campus.docente_de({"fullname": "Curso suelto"}) == ""
+
+
+def test_los_dos_eventos_de_una_entrega_son_una_sola_entrega():
+    """El calendario manda «Vencimiento de X» y «X debería ser completado».
+
+    Son la misma actividad y apuntan a la misma direccion. Si entran las dos,
+    la pantalla de lo que vence enseña la misma entrega repetida.
+    """
+    tia = campus.interpretar(captura_itla())[0]
+    assert tia["docente"] == "Rina Maria Familia"
+    assert len(tia["tareas"]) == 1
+    assert tia["tareas"][0]["titulo"] == "Enlace al Video Publicado"
+
+
 def test_una_carga_sin_cursos_se_rechaza():
     with pytest.raises(campus.CargaInvalida):
         campus.interpretar({"sitio": AULA})
