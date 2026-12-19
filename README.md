@@ -91,7 +91,8 @@ pip install -r requirements-dev.txt
 pytest pruebas -q
 ```
 
-62 tests, without network access or the campus: the academic model, course deduplication, index filters,
+62 tests, without network access or the campus (one is skipped unless `ASISTENTE_REPORTE_PRUEBA` points
+to a real Word document): the academic model, course deduplication, index filters,
 bridge security, document extraction and citation units per format.
 
 ## Troubleshooting

@@ -154,11 +154,8 @@ def test_la_regla_del_chat_solo_se_manda_si_hay_chat():
 
 
 # --- documento real --------------------------------------------------------
-REPORTE = os.path.join(
-    os.path.expanduser("~"),
-    "OneDrive - Instituto Tecnológico de Las Américas (ITLA)", "Documentos",
-    "Universidad ITLA", "Octavo cuatri", "Proyecto Final TIA",
-    "Reporte 5 - Sistema completo - Cristian Carrera.docx")
+# Opcional: un Word real con el que probar. Sin la variable, la prueba se salta.
+REPORTE = os.environ.get("ASISTENTE_REPORTE_PRUEBA", "")
 
 
 @pytest.mark.skipif(not os.path.isfile(REPORTE),
