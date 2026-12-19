@@ -158,7 +158,7 @@ REPORTE = os.path.join(
     os.path.expanduser("~"),
     "OneDrive - Instituto Tecnológico de Las Américas (ITLA)", "Documentos",
     "Universidad ITLA", "Octavo cuatri", "Proyecto Final TIA",
-    "Reporte 5 - Sistema completo - Cristian Carrera [removed].docx")
+    "Reporte 5 - Sistema completo - Cristian Carrera.docx")
 
 
 @pytest.mark.skipif(not os.path.isfile(REPORTE),
