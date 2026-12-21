@@ -5,7 +5,8 @@ summarize and ask**, with answers that cite the exact minute or page. Processing
 computer: recordings, documents and questions are never sent to an external service.
 
 Final degree project (TIA-800), Artificial Intelligence, ITLA, 2026. Author: Cristian Carrera. The
-interface, code and [architecture document](ARQUITECTURA.md) are in Spanish.
+interface is in Spanish for ITLA students and the code uses Spanish identifiers; the
+[architecture decisions](ARCHITECTURE.md) are documented in English.
 
 It is free, needs no account and has no limit of minutes.
 
