@@ -1,55 +1,56 @@
 # -*- coding: utf-8 -*-
-"""Microsoft Teams por Microsoft Graph.
+"""Microsoft Teams through Microsoft Graph.
 
-Lo que se comprobo, y en que estado queda
------------------------------------------
-El dominio itla.edu.do es un inquilino de Entra ID gestionado (no federado),
-con identificador 9156d3bf-d39d-42cb-abf6-b7deca4a0892. Comprobado el
-14/11/2026 contra el documento de descubrimiento OpenID del propio inquilino.
-Hasta ahi, todo correcto: la autenticacion es la estandar de Microsoft y este
-modulo la implementa entera.
+What was checked, and the state it is left in
+---------------------------------------------
+The itla.edu.do domain is a managed (not federated) Entra ID tenant, with
+identifier 9156d3bf-d39d-42cb-abf6-b7deca4a0892. Checked on 11/14/2026
+against the tenant's own OpenID discovery document. Up to that point,
+everything is fine: authentication is Microsoft's standard one and this
+module implements it in full.
 
-El obstaculo esta despues, en los permisos, y no es de programacion:
+The obstacle comes later, in the permissions, and it is not a programming one:
 
-  - Leer los mensajes de un canal de equipo necesita el permiso delegado
-    ChannelMessage.Read.All, que exige consentimiento de un administrador del
-    inquilino. Un estudiante no puede concederselo a si mismo.
-  - Ademas hace falta registrar una aplicacion en el inquilino del ITLA. El
-    registro de aplicaciones suele estar restringido a los administradores en
-    los inquilinos educativos.
+  - Reading the messages of a team channel needs the delegated permission
+    ChannelMessage.Read.All, which requires consent from a tenant
+    administrator. A student cannot grant it to themselves.
+  - An application also has to be registered in ITLA's tenant. App
+    registration is usually restricted to administrators in education
+    tenants.
 
-De modo que la integracion no se puede dar por funcionando: no esta probada
-contra el servicio real porque no hay forma de probarla sin que el ITLA
-registre la aplicacion y apruebe los permisos. Lo que hay aqui es el cliente
-completo y correcto, listo para el dia que exista ese registro, y un camino
-alternativo que si funciona hoy sin pedirle nada a nadie.
+So the integration cannot be considered working: it has not been tested
+against the real service because there is no way to test it without ITLA
+registering the application and approving the permissions. What is here is
+the complete and correct client, ready for the day that registration exists,
+and an alternative path that does work today without asking anyone for
+anything.
 
-Lo que hace falta para activarlo (para quien administre el inquilino)
----------------------------------------------------------------------
-1. Registrar una aplicacion en Entra ID como cliente publico (sin secreto),
-   con el URI de redireccion http://localhost para el flujo de escritorio.
-2. Concederle estos permisos DELEGADOS, de menor a mayor alcance, y nada mas:
-       User.Read                 el perfil del propio estudiante
-       Team.ReadBasic.All        a que equipos pertenece
-       Channel.ReadBasic.All     que canales tienen esos equipos
-       ChannelMessage.Read.All   los mensajes de esos canales
-       Chat.Read                 sus conversaciones
-3. Dar el consentimiento de administrador.
-4. Poner el identificador de la aplicacion en la variable de entorno
-   ASISTENTE_TEAMS_APP, o escribirlo en la pantalla de Conexiones.
+What is needed to turn it on (for whoever administers the tenant)
+-----------------------------------------------------------------
+1. Register an application in Entra ID as a public client (no secret), with
+   the redirect URI http://localhost for the desktop flow.
+2. Grant it these DELEGATED permissions, from narrowest to widest scope, and
+   nothing else:
+       User.Read                 the student's own profile
+       Team.ReadBasic.All        which teams they belong to
+       Channel.ReadBasic.All     which channels those teams have
+       ChannelMessage.Read.All   the messages in those channels
+       Chat.Read                 their conversations
+3. Give administrator consent.
+4. Put the application identifier in the ASISTENTE_TEAMS_APP environment
+   variable, or type it on the Connections screen.
 
-Ni aqui ni en ningun otro sitio del proyecto hay un secreto de cliente: es un
-cliente publico, que es lo que corresponde a una aplicacion de escritorio, y
-los secretos no se pueden guardar en algo que se instala en el equipo del
-usuario. Lo unico que se conserva es el token, y va al llavero del sistema
-operativo.
+Neither here nor anywhere else in the project is there a client secret: it
+is a public client, which is what fits a desktop application, and secrets
+cannot be kept in something installed on the user's computer. The only thing
+kept is the token, and it goes to the operating system's keyring.
 
-El camino que si funciona hoy
+The path that does work today
 -----------------------------
-Mientras no haya registro, el estudiante puede exportar una conversacion de
-Teams y cargarla. Lo que entra por ahi se marca como autoridad «estudiante» o
-«docente» segun quien escribiera, nunca como «oficial», porque un mensaje de
-chat no es material de clase y la respuesta tiene que poder distinguirlo.
+Until there is a registration, the student can export a Teams conversation
+and load it. What comes in that way is marked with authority "estudiante" or
+"docente" depending on who wrote it, never "oficial", because a chat message
+is not class material and the answer has to be able to tell them apart.
 """
 import datetime
 import json
@@ -62,23 +63,23 @@ INQUILINO = "9156d3bf-d39d-42cb-abf6-b7deca4a0892"
 AUTORIDAD = "https://login.microsoftonline.com/" + INQUILINO
 GRAFO = "https://graph.microsoft.com/v1.0"
 
-# Lo minimo para lo que el asistente hace. Pedir mas seria pedir de mas.
+# The minimum for what the assistant does. Asking for more would be asking too much.
 PERMISOS = ["User.Read", "Team.ReadBasic.All", "Channel.ReadBasic.All",
             "ChannelMessage.Read.All", "Chat.Read"]
 
-# Los que exigen consentimiento de administrador, para poder decirlo claro en
-# la pantalla en vez de soltar un error de Microsoft sin traducir.
+# The ones that require administrator consent, so it can be said clearly on
+# the screen instead of dumping an untranslated Microsoft error.
 NECESITAN_ADMIN = ("ChannelMessage.Read.All", "Chat.Read")
 
 LLAVERO = ("asistente-estudio", "teams")
 
 
 class TeamsNoConfigurado(Exception):
-    """No hay aplicacion registrada todavia."""
+    """No application is registered yet."""
 
 
 class TeamsSinPermiso(Exception):
-    """El inquilino no ha aprobado los permisos."""
+    """The tenant has not approved the permissions."""
 
 
 def id_aplicacion():
@@ -89,9 +90,9 @@ def configurado():
     return bool(id_aplicacion())
 
 
-# --- llavero ---------------------------------------------------------------
+# --- keyring ---------------------------------------------------------------
 def _guardar_token(dato):
-    """El token al llavero del sistema. Nunca a la base ni a un archivo."""
+    """The token goes to the system keyring. Never to the database or a file."""
     try:
         import keyring
         keyring.set_password(LLAVERO[0], LLAVERO[1], dato)
@@ -111,7 +112,7 @@ def _leer_token():
 
 
 def olvidar():
-    """Cierra la sesion: borra el token del llavero y el estado guardado."""
+    """Signs out: deletes the token from the keyring and the saved status."""
     try:
         import keyring
         keyring.delete_password(LLAVERO[0], LLAVERO[1])
@@ -120,7 +121,7 @@ def olvidar():
     almacen.fijar_conexion("teams", "sin_conectar", detalle=None)
 
 
-# --- autenticacion ---------------------------------------------------------
+# --- authentication --------------------------------------------------------
 def _cliente():
     try:
         import msal
@@ -146,13 +147,13 @@ def _cliente():
 
 
 def iniciar_sesion(mostrar_codigo):
-    """Arranca el flujo de codigo de dispositivo.
+    """Starts the device code flow.
 
-    Se usa este y no el de navegador porque es el unico que no necesita abrir
-    un servidor de redireccion ni depender de que el navegador pueda volver a
-    la aplicacion. «mostrar_codigo» recibe el mensaje que hay que ensenar al
-    estudiante: el nunca escribe su contrasena aqui dentro, la escribe en la
-    pagina de Microsoft.
+    This one is used and not the browser flow because it is the only one that
+    does not need to open a redirect server or depend on the browser being able
+    to return to the application. "mostrar_codigo" receives the message that
+    has to be shown to the student: they never type their password in here,
+    they type it on Microsoft's page.
     """
     app, cache = _cliente()
     flujo = app.initiate_device_flow(scopes=PERMISOS)
@@ -187,7 +188,7 @@ def _tras_entrar(r, cache):
 
 
 def _token():
-    """El token de acceso, renovado en silencio si hace falta."""
+    """The access token, silently renewed if needed."""
     app, cache = _cliente()
     cuentas = app.get_accounts()
     if not cuentas:
@@ -202,7 +203,7 @@ def _token():
     return r["access_token"]
 
 
-# --- lectura ---------------------------------------------------------------
+# --- reading ---------------------------------------------------------------
 def _pedir(ruta, parametros=None):
     import urllib.error
     import urllib.parse
@@ -229,7 +230,7 @@ def _pedir(ruta, parametros=None):
 
 
 def equipos():
-    """Los equipos a los que pertenece el estudiante."""
+    """The teams the student belongs to."""
     return [{"id": t["id"], "nombre": t.get("displayName") or ""}
             for t in _pedir("/me/joinedTeams").get("value", [])]
 
@@ -240,7 +241,7 @@ def canales(equipo_id):
 
 
 def mensajes(equipo_id, canal_id, cuantos=50):
-    """Los mensajes de un canal, ya limpios de HTML."""
+    """A channel's messages, already cleaned of HTML."""
     datos = _pedir("/teams/%s/channels/%s/messages" % (equipo_id, canal_id),
                    {"$top": min(cuantos, 50)})
     return [_mensaje(m) for m in datos.get("value", []) if _mensaje(m)]
@@ -261,15 +262,15 @@ def _mensaje(m):
             "url": m.get("webUrl")}
 
 
-# --- lo que entra al corpus ------------------------------------------------
+# --- what goes into the corpus ---------------------------------------------
 def a_fuente(asignatura_id, titulo, mensajes_, docentes=()):
-    """Convierte una conversacion en texto indizable, sin inventar nada.
+    """Turns a conversation into indexable text, without inventing anything.
 
-    Cada mensaje conserva quien lo escribio y cuando, porque eso es lo que
-    permite a la respuesta decir «lo dijo la profesora el 7 de noviembre» en
-    vez de dar por buena la version de un companero. Un mensaje escrito por
-    alguien de la lista de docentes vale como «docente»; el resto, como
-    «estudiante». Nunca como «oficial»: lo oficial es el aula, no el chat.
+    Each message keeps who wrote it and when, because that is what lets the
+    answer say "the teacher said it on November 7" instead of taking a
+    classmate's version as good. A message written by someone on the teacher
+    list counts as "docente"; the rest as "estudiante". Never as "oficial":
+    what is official is the virtual classroom, not the chat.
     """
     docentes = {d.strip().lower() for d in docentes if d and d.strip()}
     de_docente = any((m.get("autor") or "").lower() in docentes for m in mensajes_)
@@ -285,14 +286,14 @@ def a_fuente(asignatura_id, titulo, mensajes_, docentes=()):
             "asignatura_id": asignatura_id}
 
 
-# --- camino alternativo: una exportacion cargada a mano --------------------
+# --- alternative path: an export loaded by hand ----------------------------
 def leer_exportacion(texto):
-    """Interpreta una conversacion de Teams copiada o exportada.
+    """Reads a copied or exported Teams conversation.
 
-    Admite el JSON que devuelve Graph y tambien el texto pegado tal cual desde
-    la ventana de Teams, que es lo que un estudiante puede conseguir hoy sin
-    pedirle permisos a nadie. No adivina: lo que no encaje se descarta, porque
-    un mensaje mal atribuido es peor que un mensaje que falta.
+    It accepts the JSON Graph returns and also the text pasted as-is from the
+    Teams window, which is what a student can get today without asking anyone
+    for permissions. It does not guess: whatever does not fit is discarded,
+    because a misattributed message is worse than a missing one.
     """
     texto = (texto or "").strip()
     if not texto:
@@ -306,7 +307,7 @@ def leer_exportacion(texto):
         crudos = datos.get("value", []) if isinstance(datos, dict) else datos
         return [m for m in (_mensaje(x) for x in crudos if isinstance(x, dict)) if m]
 
-    # Texto pegado. Teams lo da como «Nombre  10:32» y debajo el mensaje.
+    # Pasted text. Teams gives it as «Name  10:32» with the message underneath.
     cabecera = re.compile(
         r"^(?P<autor>[^\d\n][^\n]{1,60}?)\s{2,}"
         r"(?P<fecha>(?:\d{1,2}/\d{1,2}/\d{2,4}\s+)?\d{1,2}:\d{2}(?:\s*[ap]\.?\s?m\.?)?)\s*$",
@@ -327,7 +328,7 @@ def leer_exportacion(texto):
 
 
 def estado():
-    """Lo que la pantalla de Conexiones necesita saber, sin llamar a Microsoft."""
+    """What the Connections screen needs to know, without calling Microsoft."""
     guardado = almacen.estado_conexion("teams")
     return {"configurado": configurado(),
             "inquilino": INQUILINO,

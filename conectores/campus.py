@@ -1,53 +1,55 @@
 # -*- coding: utf-8 -*-
-"""Aula Virtual del ITLA: sincronizar las materias del estudiante.
+"""ITLA virtual classroom: sync the student's courses.
 
-Donde esta el aula, y por que no hay cliente HTTP
--------------------------------------------------
-Hay dos sitios y es facil confundirlos. campusvirtual.itla.edu.do es el PORTAL
-del estudiante: perfil, solicitudes, seleccion de asignaturas, wallet. El
-Moodle con los cursos esta en aulavirtual.itla.edu.do, al que se llega
-pulsando «Aula Virtual» dentro del portal. Este conector habla con el segundo.
+Where the virtual classroom is, and why there is no HTTP client
+---------------------------------------------------------------
+There are two sites and they are easy to mix up. campusvirtual.itla.edu.do is
+the student PORTAL: profile, requests, course selection, wallet. The Moodle
+with the courses is at aulavirtual.itla.edu.do, which you reach by clicking
+"Aula Virtual" inside the portal. This connector talks to the second one.
 
-Los dos estan detras de Cloudflare con una regla que bloquea el acceso
-automatico. Comprobado el 14 y el 17/11/2026 contra ambos: cualquier peticion
-que no venga de una sesion de navegador abierta por una persona recibe 403 y
-la pagina «Sorry, you have been blocked». Vale tanto para las paginas como
-para los dos puntos de entrada de servicios web de Moodle:
+Both sit behind Cloudflare with a rule that blocks automated access. Checked
+on 11/14 and 11/17/2026 against both: any request that does not come from a
+browser session opened by a person gets a 403 and the "Sorry, you have been
+blocked" page. That applies to the pages and to Moodle's two web service
+entry points alike:
 
-    login/token.php              -> 403 (challenge de Cloudflare)
-    webservice/rest/server.php   -> 403 (challenge de Cloudflare)
+    login/token.php              -> 403 (Cloudflare challenge)
+    webservice/rest/server.php   -> 403 (Cloudflare challenge)
 
-Tambien vale para un navegador de verdad cuando lo conduce una herramienta: la
-prueba se hizo con la sesion real del estudiante ya iniciada y el bloqueo salio
-igual. De modo que no hay API publica utilizable, ni scraping, ni automatizacion
-del navegador. Saltarse esa proteccion no es una opcion: es precisamente el
-control que el ITLA ha puesto, y rodearlo seria abusar de la plataforma.
+It also applies to a real browser when a tool drives it: the test was done
+with the student's real session already signed in and the block came out the
+same. So there is no usable public API, no scraping and no browser
+automation. Getting around that protection is not an option: it is precisely
+the control ITLA has put in place, and going around it would be abusing the
+platform.
 
-Como se resuelve entonces
--------------------------
-Dandole la vuelta a quien hace la peticion. El estudiante ya esta dentro del
-aula con su propia sesion; lo que falta no es acceso, es un camino para que lo
-que el ya ve llegue al asistente. Eso lo hace un recolector que el estudiante
-ejecuta el mismo, con un clic, dentro de la pagina que ya tiene abierta:
+So how is it solved
+-------------------
+By turning around who makes the request. The student is already inside the
+virtual classroom with their own session; what is missing is not access but a
+path for what they already see to reach the assistant. That is done by a
+collector the student runs themselves, with one click, inside the page they
+already have open:
 
-Comprobado contra el aula real el 17/11/2026: el recolector devuelve las
-materias matriculadas con su id, su nombre y sus fechas, y los plazos
-proximos. Los pasos son:
+Checked against the real virtual classroom on 11/17/2026: the collector
+returns the enrolled courses with their id, name and dates, and the upcoming
+deadlines. The steps are:
 
-  1. El asistente levanta un puente en 127.0.0.1 (ver puente.py).
-  2. El estudiante arrastra un marcador a su barra de favoritos, una sola vez.
-  3. Estando en el aula, pulsa el marcador. El recolector usa el propio
-     servicio AJAX de Moodle, con la sesion y el sesskey que la pagina ya
-     tiene, y manda el resultado al puente.
+  1. The assistant starts a bridge on 127.0.0.1 (see puente.py).
+  2. The student drags a bookmark to their bookmarks bar, only once.
+  3. While in the virtual classroom, they click the bookmark. The collector
+     uses Moodle's own AJAX service, with the session and the sesskey the
+     page already has, and sends the result to the bridge.
 
-No hay credencial que guardar, no se elude ningun control y no se pide al
-servidor nada que el estudiante no pueda pedir pulsando por la interfaz. Si el
-puente no recibe nada (por la politica de red del navegador), el recolector
-ofrece descargar un archivo que se carga a mano: ese es el camino de respaldo
-que siempre funciona.
+There is no credential to store, no control is bypassed and nothing is asked
+of the server that the student could not ask for by clicking through the
+interface. If the bridge receives nothing (because of the browser's network
+policy), the collector offers to download a file that is loaded by hand: that
+is the fallback path that always works.
 
-Lo que este modulo hace es la segunda mitad: tomar lo recogido, deducir el
-periodo academico de cada materia y volcarlo sin duplicar.
+What this module does is the second half: take what was collected, work out
+each course's academic term and store it without duplicating.
 """
 import datetime
 import html
@@ -59,20 +61,20 @@ SITIO = "https://aulavirtual.itla.edu.do"
 
 
 class CargaInvalida(Exception):
-    """Lo que llego al puente no tiene la forma que el recolector produce."""
+    """What reached the bridge does not have the shape the collector produces."""
 
 
-# --- periodos --------------------------------------------------------------
-# El ITLA divide el ano en tres cuatrimestres. Moodle no dice a cual pertenece
-# un curso, pero si da su fecha de inicio, y con eso basta para agrupar las
-# materias del mismo cuatrimestre sin pedirle nada al estudiante.
+# --- terms -----------------------------------------------------------------
+# ITLA splits the year into three terms. Moodle does not say which one a
+# course belongs to, but it does give its start date, and that is enough to group
+# the courses of the same term without asking the student for anything.
 CUATRIMESTRES = ((1, 4, "C1", "Enero - Abril"),
                  (5, 8, "C2", "Mayo - Agosto"),
                  (9, 12, "C3", "Septiembre - Diciembre"))
 
 
 def periodo_de(fecha):
-    """Devuelve (codigo, nombre) del cuatrimestre al que cae una fecha."""
+    """Returns (code, name) of the term a date falls in."""
     if not fecha:
         fecha = datetime.date.today()
     for desde, hasta, sufijo, meses in CUATRIMESTRES:
@@ -83,7 +85,7 @@ def periodo_de(fecha):
 
 
 def _fecha(marca):
-    """Las fechas de Moodle vienen en segundos desde 1970. El cero es «sin fecha»."""
+    """Moodle dates come in seconds since 1970. Zero means "no date"."""
     try:
         marca = int(marca or 0)
     except (TypeError, ValueError):
@@ -97,11 +99,11 @@ def _fecha(marca):
 
 
 def _texto(valor):
-    """Moodle devuelve nombres con entidades y a veces con etiquetas dentro.
+    """Moodle returns names with entities and sometimes with tags inside.
 
-    Se desescapa con html.unescape y no a mano: a mano siempre falta alguna,
-    y un «&ndash;» que sobreviva acaba saliendo en la cita de una respuesta.
-    Se pasa dos veces porque Moodle escapa dos veces algunos titulos.
+    It is unescaped with html.unescape and not by hand: by hand one is always
+    missed, and an "&ndash;" that survives ends up in an answer's citation. It is
+    run twice because Moodle double-escapes some titles.
     """
     if valor is None:
         return ""
@@ -110,30 +112,30 @@ def _texto(valor):
     return re.sub(r"\s+", " ", texto).strip()
 
 
-# El nombre de un curso del ITLA suele traer el codigo y la seccion dentro:
-#   «TIA-800 - Proyecto Final TIA (0301)»
-#   «SEM-802 Seminario II - 0401»
+# An ITLA course name usually carries the code and the section inside:
+# «TIA-800 - Proyecto Final TIA (0301)»
+# «SEM-802 Seminario II - 0401»
 CODIGO = re.compile(r"\b([A-Z]{2,4})[\s-]?(\d{3,4})\b")
 SECCION = re.compile(r"[(\[]?\b(\d{4})\b[)\]]?\s*$")
 
-# El ITLA tiene ademas su propia forma de nombrar: «<Materia> <cuatrimestre>
-# <Docente>», como en «Proyecto Final TIA 2026-C-3 Rina Maria Familia». El
-# cuatrimestre del medio es el separador. Sin quitarlo, la materia se llamaria
-# con el nombre del docente pegado detras, y ese nombre viaja hasta las citas.
+# ITLA also has its own naming style: «<Course> <term>
+# <Teacher>», as in «Proyecto Final TIA 2026-C-3 Rina Maria Familia». The
+# term in the middle is the separator. Without removing it, the course would be named
+# with the teacher's name stuck on the end, and that name travels all the way to the citations.
 PERIODO_EN_NOMBRE = re.compile(r"\s+(\d{4})-C-?(\d)\b\s*")
 DOCENTE_EN_RESUMEN = re.compile(r"Docente:\s*</strong>\s*([^<]+)", re.I)
 
-# Moodle no manda una entrega: manda los eventos de su calendario, y de una
-# misma tarea salen dos, «Vencimiento de X» y «X deberia ser completado». Son
-# la misma fila de la misma actividad y apuntan a la misma direccion, asi que
-# en la pantalla saldria dos veces lo mismo. Se queda una, y sin el adorno.
+# Moodle does not send an assignment: it sends its calendar events, and one
+# assignment produces two, «Vencimiento de X» and «X deberia ser completado». They are
+# the same row of the same activity and point to the same address, so
+# the screen would show the same thing twice. One is kept, without the decoration.
 ADORNO_EVENTO = (re.compile(r"^\s*vencimiento de\s+", re.I),
                  re.compile(r"^\s*se cierra\s+", re.I),
                  re.compile(r"\s+deber[ií]a ser completad[oa]\s*$", re.I))
 
 
 def _titulo_entrega(texto):
-    """El nombre de la actividad, sin la envoltura del evento de calendario."""
+    """The activity's name, without the calendar event wrapping."""
     limpio = texto
     for patron in ADORNO_EVENTO:
         limpio = patron.sub("", limpio)
@@ -141,11 +143,12 @@ def _titulo_entrega(texto):
 
 
 def docente_de(curso):
-    """El docente, que Moodle no da en un campo propio pero si dos veces.
+    """The teacher, which Moodle does not give in a field of its own but does give twice.
 
-    Primero en el resumen del curso, que el ITLA rellena con una ficha, y si
-    no, detras del cuatrimestre en el nombre largo. Sin esto las materias que
-    entran por el aula se quedan sin docente, y la pantalla las enseña peladas.
+    First in the course summary, which ITLA fills in with a profile card, and if
+    not, after the term in the long name. Without this the courses that come in
+    through the virtual classroom are left with no teacher, and the screen shows
+    them bare.
     """
     m = DOCENTE_EN_RESUMEN.search(str(curso.get("summary") or ""))
     if m:
@@ -156,7 +159,7 @@ def docente_de(curso):
 
 
 def desmenuzar(nombre, nombre_corto=""):
-    """Saca codigo, seccion y nombre limpio del titulo del curso."""
+    """Gets the code, the section and a clean name from the course title."""
     crudo = _texto(nombre)
     corte = PERIODO_EN_NOMBRE.search(crudo)
     if corte:
@@ -185,13 +188,13 @@ def desmenuzar(nombre, nombre_corto=""):
     return limpio or crudo, codigo, seccion
 
 
-# --- interpretacion de lo recogido ----------------------------------------
+# --- interpreting what was collected --------------------------------------
 def interpretar(carga):
-    """Normaliza lo que mando el recolector. No toca la base.
+    """Normalizes what the collector sent. Does not touch the database.
 
-    Se separa de «sincronizar» a proposito: asi se puede probar con una captura
-    guardada, sin aula y sin red, que es la unica manera de tener pruebas de
-    esto que corran siempre.
+    It is kept apart from "sincronizar" on purpose: that way it can be tested
+    with a saved capture, with no virtual classroom and no network, which is the
+    only way to have tests for this that always run.
     """
     if not isinstance(carga, dict):
         raise CargaInvalida("lo recibido no es un objeto")
@@ -250,10 +253,11 @@ def interpretar(carga):
 
 
 def _cual_esta_activo(materias):
-    """El periodo activo es el que contiene hoy; si no, el ultimo que empezo.
+    """The active term is the one that contains today; if none, the last one that started.
 
-    Esto es lo que cumple «reconocer automaticamente el cuatrimestre activo»:
-    no hay que configurarlo, sale de las fechas que el propio aula publica.
+    This is what fulfills "automatically recognize the active term": nothing has
+    to be configured, it comes from the dates the virtual classroom itself
+    publishes.
     """
     hoy = datetime.date.today()
     for m in materias:
@@ -271,10 +275,10 @@ def _cual_esta_activo(materias):
 
 
 def sincronizar(carga):
-    """Vuelca lo recogido en el almacen. Devuelve el resumen de lo que paso.
+    """Stores what was collected. Returns the summary of what happened.
 
-    Es idempotente: correrla dos veces seguidas deja exactamente las mismas
-    materias, porque la identidad de cada una es su id de curso en el aula.
+    It is idempotent: running it twice in a row leaves exactly the same courses,
+    because each one's identity is its course id in the virtual classroom.
     """
     materias = interpretar(carga)
     if not materias:
@@ -306,8 +310,8 @@ def sincronizar(carga):
             almacen.guardar_entregas(aid, m["tareas"])
             entregas += len(m["tareas"])
 
-    # Lo que el aula ya no lista en un periodo que si sincronizamos pasa a
-    # «concluida». No se borra: el historico se conserva.
+    # Whatever the virtual classroom no longer lists in a term we do sync becomes
+    # «concluida» (finished). It is not deleted: the history is kept.
     concluidas = 0
     for pid, vistas in vistas_por_periodo.items():
         activas = [a for a in almacen.listar_asignaturas(periodo_id=pid,
@@ -328,9 +332,9 @@ def sincronizar(carga):
     }
     almacen.fijar_conexion(
         "campus", "conectado", cuenta=_texto(carga.get("usuario") or "") or None,
-        # El plural a mano: «1 periodos» es una errata, y esta frase es lo
-        # primero que se lee en la pantalla de Conexiones. El ayudante que hace
-        # esto vive en interfaz/, y conectores/ no importa de interfaz/.
+        # The plural by hand: «1 periodos» is a typo, and this sentence is the
+        # first thing read on the Connections screen. The helper that does
+        # this lives in interfaz/, and conectores/ does not import from interfaz/.
         detalle="%d %s en %d %s" % (
             resumen["materias"],
             "materia" if resumen["materias"] == 1 else "materias",

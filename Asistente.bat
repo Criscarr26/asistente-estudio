@@ -1,19 +1,20 @@
 @echo off
-REM Arranque del asistente. Busca el entorno, lo crea la primera vez, instala
-REM las dependencias y abre el navegador. No cierres esta ventana mientras uses
-REM el programa: aqui corre el servidor.
+REM Assistant launcher. It finds the environment, creates it the first time,
+REM installs the dependencies and opens the browser. Do not close this window
+REM while using the program: the server runs here.
 REM
-REM El entorno NO vive dentro de esta carpeta. Son varios gigabytes y esta
-REM carpeta suele estar sincronizada con OneDrive: dejarlo aqui significa subir
-REM a la nube miles de archivos que se regeneran solos, y ademas la sincronizacion
-REM bloquea archivos a media escritura y rompe la instalacion. Va a
-REM %LOCALAPPDATA%, por el mismo motivo que los datos y los modelos.
+REM The environment does NOT live inside this folder. It is several gigabytes
+REM and this folder is often synced with OneDrive: leaving it here means
+REM uploading thousands of files that regenerate themselves, and syncing also
+REM locks files halfway through a write and breaks the install. It goes to
+REM %LOCALAPPDATA%, for the same reason as the data and the models.
+REM The messages shown to the user stay in Spanish, like the interface.
 setlocal
 cd /d "%~dp0"
 
 set "ENTORNO=%LOCALAPPDATA%\asistente-estudio\entorno"
 
-REM Entornos de instalaciones anteriores, por si ya existen en este equipo.
+REM Environments from earlier installs, in case they already exist on this computer.
 if exist "%USERPROFILE%\.venvs\asistente\Scripts\python.exe" (
   set "ENTORNO=%USERPROFILE%\.venvs\asistente"
 ) else if exist ".venv\Scripts\python.exe" (
@@ -36,10 +37,10 @@ echo   Entorno: %ENTORNO%
 echo   Para cerrarlo, cierra esta ventana.
 echo.
 
-REM Streamlit corre sin cabecera (asi no pregunta el correo la primera vez), de
-REM modo que el navegador lo abrimos nosotros. Los diez segundos son para que
-REM el servidor este escuchando: si se abre antes, la pestana sale con error y
-REM hay que recargarla a mano.
+REM Streamlit runs headless (so it does not ask for an email the first time),
+REM so we open the browser ourselves. The ten seconds give the server time to
+REM start listening: if the tab opens earlier, it shows an error and has to be
+REM reloaded by hand.
 start "" /min cmd /c "ping -n 11 127.0.0.1 >nul & explorer http://localhost:8501"
 
 "%PY%" -m streamlit run interfaz\inicio.py

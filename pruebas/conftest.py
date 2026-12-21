@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Preparativos comunes de las pruebas.
+"""Shared test setup.
 
-Lo importante aqui es el orden: almacen.py decide donde viven los datos al
-importarse, de modo que la variable tiene que estar puesta antes de que
-cualquier prueba lo importe. conftest.py se ejecuta antes que los modulos de
-prueba, que es justo lo que hace falta.
+What matters here is the order: almacen.py decides where the data lives when
+it is imported, so the variable has to be set before any test imports it.
+conftest.py runs before the test modules, which is exactly what is needed.
 
-Los modelos no se apartan a la carpeta temporal: pesan mas de medio giga y
-volver a descargarlos en cada prueba seria absurdo. Se reutilizan los que ya
-estan instalados, que es para lo que existe ASISTENTE_MODELOS.
+The models are not moved to the temporary folder: they weigh more than half a
+gigabyte and downloading them again for every test would be absurd. The ones
+already installed are reused, which is what ASISTENTE_MODELOS exists for.
 """
 import os
 import sys
@@ -23,7 +22,7 @@ os.environ.setdefault(
     "ASISTENTE_MODELOS",
     os.path.join(os.environ.get("LOCALAPPDATA", _CASA), "asistente-estudio",
                  "modelos"))
-# Que una prueba no herede una aplicacion de Teams configurada en la maquina.
+# So a test does not inherit a Teams application configured on the machine.
 os.environ.pop("ASISTENTE_TEAMS_APP", None)
 
 import pytest  # noqa: E402
@@ -33,7 +32,7 @@ from asistente import almacen  # noqa: E402
 
 @pytest.fixture
 def limpio():
-    """Una base vacia para cada prueba que la pida."""
+    """An empty database for each test that asks for one."""
     with almacen.conexion() as cx:
         for tabla in ("fragmentos", "segmentos", "fuentes", "entregas",
                       "asignaturas", "periodos", "conexiones"):
@@ -49,7 +48,7 @@ def limpio():
 
 @pytest.fixture
 def materia(limpio):
-    """Un periodo activo con una materia dentro, que es lo minimo util."""
+    """An active term with a course inside, which is the minimum that is useful."""
     pid = limpio.crear_periodo("2026-C3", "Septiembre - Diciembre 2026", activo=True)
     return pid, limpio.guardar_asignatura(pid, "Proyecto Final TIA",
                                           codigo="TIA-800",

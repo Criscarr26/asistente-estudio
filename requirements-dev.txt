@@ -1,3 +1,3 @@
-# Lo que hace falta solo para correr las pruebas.
+# What is needed only to run the tests.
 -r requirements.txt
 pytest>=8.0

@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
-"""El puente local que recibe lo que el estudiante recoge del Aula Virtual.
+"""The local bridge that receives what the student collects from the virtual classroom.
 
-Es un servidor minimo que solo escucha en 127.0.0.1 y solo entiende dos cosas:
-servir el recolector y recibir una entrega. No habla con internet, no guarda
-nada en disco y muere con el programa.
+It is a minimal server that only listens on 127.0.0.1 and only understands two
+things: serving the collector and receiving a delivery. It does not talk to
+the internet, saves nothing to disk and dies with the program.
 
-Las medidas que lo sostienen, y por que cada una:
+The measures that hold it up, and why each one:
 
-  - Escucha solo en 127.0.0.1. Nada fuera de este equipo puede alcanzarlo.
-  - Pide una ficha aleatoria distinta en cada arranque. Sin ella no acepta una
-    entrega, de modo que una pagina cualquiera abierta en el navegador no
-    puede empujar datos al asistente aunque adivine el puerto.
-  - Solo responde a peticiones cuyo origen sea el aula. Es lo que impide que
-    otro sitio lea la respuesta.
-  - Limita el tamano del cuerpo. Un JSON de materias son kilobytes.
-  - No escribe el contenido en la bitacora, solo cuantas materias llegaron.
+  - It only listens on 127.0.0.1. Nothing outside this computer can reach it.
+  - It asks for a random token that is different on every start. Without it
+    it does not accept a delivery, so any page open in the browser cannot
+    push data to the assistant even if it guesses the port.
+  - It only answers requests whose origin is the virtual classroom. That is
+    what stops another site from reading the response.
+  - It limits the body size. A JSON of courses is kilobytes.
+  - It does not write the content to the log, only how many courses arrived.
 """
 import json
 import os
@@ -26,18 +26,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ORIGEN = "https://aulavirtual.itla.edu.do"
 PUERTO = 8777
 PUERTOS = range(PUERTO, PUERTO + 10)
-TOPE = 4 * 1024 * 1024          # 4 MB: de sobra para cualquier lista de materias
+TOPE = 4 * 1024 * 1024          # 4 MB: plenty for any list of courses
 
 _servidor = None
 _hilo = None
 _ficha = None
 _puerto = None
-_buzon = []                      # lo ultimo recibido, a la espera de que la
-_cerrojo = threading.Lock()      # pantalla lo recoja
+_buzon = []                      # the last thing received, waiting for the
+_cerrojo = threading.Lock()      # screen to pick it up
 
 
 def _recolector():
-    """El recolector, con el puerto y la ficha ya puestos."""
+    """The collector, with the port and the token already filled in."""
     ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "recolector.js")
     with open(ruta, encoding="utf-8") as f:
         codigo = f.read()
@@ -46,15 +46,15 @@ def _recolector():
 
 
 def marcador():
-    """El «javascript:» que el estudiante arrastra a su barra de favoritos.
+    """The "javascript:" the student drags to their bookmarks bar.
 
-    Va entero dentro del marcador en vez de cargarse desde el puente porque la
-    politica de contenido de Moodle puede negarse a ejecutar un script traido
-    de otro origen, y entonces no habria manera de que corriera. Asi no depende
-    de nada.
+    It goes whole inside the bookmark instead of being loaded from the bridge
+    because Moodle's content policy may refuse to run a script brought from
+    another origin, and then there would be no way for it to run. This way it
+    depends on nothing.
     """
     codigo = _recolector()
-    # Fuera comentarios y sangria: el marcador tiene que caber en una linea.
+    # Strip comments and indentation: the bookmark has to fit on one line.
     codigo = re.sub(r"/\*.*?\*/", "", codigo, flags=re.S)
     codigo = re.sub(r"^\s*//.*$", "", codigo, flags=re.M)
     codigo = re.sub(r"\n\s*", " ", codigo)
@@ -64,9 +64,9 @@ def marcador():
 
 
 class _Servidor(ThreadingHTTPServer):
-    # Sin esto, en Windows se puede atar un puerto que ya esta escuchando: el
-    # servidor arranca contento y no recibe nada, porque las peticiones se las
-    # queda el primero que lo ato. Mejor que falle y se pruebe el siguiente.
+    # Without this, on Windows a port that is already listening can be bound: the
+    # server starts happily and receives nothing, because the requests go to
+    # whoever bound it first. Better to fail and try the next one.
     allow_reuse_address = False
     daemon_threads = True
 
@@ -75,15 +75,15 @@ class _Manos(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, *_):
-        """Silencio: lo que importa queda en la bitacora del asistente."""
+        """Quiet: what matters stays in the assistant's log."""
 
-    # --- utilidades ---
+    # --- helpers ---
     def _cors(self):
         origen = self.headers.get("Origin") or ""
         if origen == ORIGEN:
             self.send_header("Access-Control-Allow-Origin", ORIGEN)
-            # Chrome exige esto para dejar que una pagina publica hable con una
-            # direccion privada como 127.0.0.1.
+            # Chrome requires this to let a public page talk to a
+            # private address like 127.0.0.1.
             if self.headers.get("Access-Control-Request-Private-Network"):
                 self.send_header("Access-Control-Allow-Private-Network", "true")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
@@ -104,7 +104,7 @@ class _Manos(BaseHTTPRequestHandler):
         dada = (parse_qs(urlparse(self.path).query).get("t") or [""])[0]
         return bool(_ficha) and secrets.compare_digest(dada, _ficha)
 
-    # --- rutas ---
+    # --- routes ---
     def do_OPTIONS(self):
         self._responder(204)
 
@@ -122,10 +122,10 @@ class _Manos(BaseHTTPRequestHandler):
             self._responder(404, b"no hay nada aqui")
 
     def do_POST(self):
-        # El cuerpo se lee lo primero, antes incluso de mirar la ruta o la
-        # ficha. Si se rechaza la peticion sin consumirlo, quedan bytes sin
-        # leer en el socket y al cerrar sale un RST: el cliente ve «connection
-        # reset» en lugar del 403 que si se habia escrito.
+        # The body is read first, even before looking at the route or the
+        # token. If the request is rejected without consuming it, unread bytes
+        # are left in the socket and closing sends an RST: the client sees "connection
+        # reset" instead of the 403 that had been written.
         try:
             largo = int(self.headers.get("Content-Length") or 0)
         except ValueError:
@@ -143,9 +143,9 @@ class _Manos(BaseHTTPRequestHandler):
         if self.path.split("?")[0] != "/sincronizar":
             self._responder(404, b"no hay nada aqui")
             return
-        # Con Content-Type de texto plano la peticion es «simple»: el navegador
-        # la manda sin negociacion previa y solo impide leer la respuesta. Por
-        # eso el origen se comprueba tambien aqui y no solo en las cabeceras.
+        # With a plain-text Content-Type the request is "simple": the browser
+        # sends it with no preflight and only prevents reading the response. That
+        # is why the origin is also checked here and not only in the headers.
         origen = self.headers.get("Origin")
         if origen and origen != ORIGEN:
             self._responder(403, b"origen no permitido")
@@ -170,11 +170,11 @@ class _Manos(BaseHTTPRequestHandler):
 
 
 def arrancar():
-    """Levanta el puente si no estaba. Devuelve (puerto, ficha).
+    """Starts the bridge if it was not running. Returns (port, token).
 
-    Prueba varios puertos seguidos porque puede haber otro asistente abierto.
-    Si ninguno esta libre se lanza la excepcion: callarselo dejaria un puente
-    que parece estar y no recibe nada.
+    It tries several ports in a row because another assistant may be open. If
+    none is free the exception is raised: keeping quiet about it would leave a
+    bridge that seems to be there and receives nothing.
     """
     global _servidor, _hilo, _ficha, _puerto
     if _servidor is not None:
@@ -216,7 +216,7 @@ def puerto():
 
 
 def recoger():
-    """Saca del buzon lo ultimo que llego, o None. Vacia el buzon."""
+    """Takes the last thing that arrived out of the mailbox, or None. Empties the mailbox."""
     with _cerrojo:
         if not _buzon:
             return None

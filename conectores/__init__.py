@@ -1,23 +1,24 @@
 # -*- coding: utf-8 -*-
-"""Los conectores con los servicios de los que el asistente toma informacion.
+"""The connectors to the services the assistant takes information from.
 
-Cada conector tiene la misma forma: trae datos de fuera, los normaliza y se
-los entrega al paquete «asistente», que es el unico que sabe guardarlos. Un
-conector nunca abre la base ni el indice.
+Every connector has the same shape: it brings data in from outside,
+normalizes it and hands it to the "asistente" package, which is the only one
+that knows how to store it. A connector never opens the database or the
+index.
 
-    conectores/campus.py      Aula Virtual del ITLA (Moodle)
-    conectores/puente.py      el puente local que recibe lo que recoge el navegador
-    conectores/teams.py       Microsoft Teams por Microsoft Graph
+    conectores/campus.py      ITLA virtual classroom (Moodle)
+    conectores/puente.py      the local bridge that receives what the browser collects
+    conectores/teams.py       Microsoft Teams through Microsoft Graph
 
-Lo que ninguno hace, por decision explicita:
+What none of them does, by explicit decision:
 
-  - Guardar la contrasena del estudiante. Nunca se pide ni se escribe.
-  - Saltarse una autenticacion, un CAPTCHA o un control antirrobot.
-  - Hacerse pasar por un navegador para colarse donde el servidor no quiere
-    clientes automaticos.
+  - Store the student's password. It is never asked for or written down.
+  - Get around an authentication step, a CAPTCHA or an anti-bot control.
+  - Pose as a browser to sneak in where the server does not want
+    automated clients.
 
-Las credenciales que hay que conservar (solo las de Microsoft) van al llavero
-del sistema operativo, nunca a la base ni a un archivo del proyecto.
+The credentials that have to be kept (only Microsoft's) go to the operating
+system's keyring, never to the database or to a project file.
 """
 
 VERSION = "1.0"

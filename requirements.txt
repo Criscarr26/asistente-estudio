@@ -1,8 +1,8 @@
-# Dependencias del asistente. Las versiones se fijan con >= y no con ==
-# porque todas respetan la compatibilidad hacia atras en estas interfaces;
-# lo que no se puede bajar es el minimo.
+# The assistant's dependencies. Versions are pinned with >= and not ==
+# because they all keep backward compatibility in these interfaces;
+# what cannot go lower is the minimum.
 
-# Canal de procesamiento
+# Processing pipeline
 av>=14.0
 faster-whisper>=1.1
 sentence-transformers>=3.3
@@ -11,20 +11,20 @@ scikit-learn>=1.5
 numpy>=1.26
 torch>=2.2
 
-# Materiales del aula: PDF, Word, PowerPoint y paginas guardadas
+# Course materials: PDF, Word, PowerPoint and saved pages
 pypdf>=5.1
 python-docx>=1.1
 python-pptx>=1.0
 beautifulsoup4>=4.12
 
-# Canal de consulta
+# Query pipeline
 ollama>=0.4
 
-# Interfaz
+# Interface
 streamlit>=1.40
 
-# Conector de Microsoft Teams. Se instalan aunque el conector no se pueda
-# activar todavia: sin ellos el modulo no se puede ni importar para decir
-# por que no se puede activar.
+# Microsoft Teams connector. Installed even though the connector cannot be
+# turned on yet: without them the module cannot even be imported to explain
+# why it cannot be turned on.
 msal>=1.31
 keyring>=25.0

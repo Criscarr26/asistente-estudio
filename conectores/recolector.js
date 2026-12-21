@@ -1,16 +1,16 @@
-/* Recolector del Aula Virtual.
+/* Virtual classroom collector.
  *
- * Corre dentro de la pagina del aula que el estudiante ya tiene abierta, con
- * la sesion que el ya inicio, y pide exactamente lo que la propia interfaz de
- * Moodle pide para pintar la lista de materias y el bloque de proximas
- * entregas. No hay credencial de por medio, no se elude ningun control y no
- * se accede a nada que el estudiante no vea pulsando por su cuenta.
+ * It runs inside the virtual classroom page the student already has open,
+ * with the session they already started, and asks for exactly what Moodle's
+ * own interface asks for to draw the course list and the upcoming
+ * assignments block. No credential is involved, no control is bypassed and
+ * nothing is accessed that the student would not see by clicking around.
  *
- * El resultado va al puente local del asistente. Si la politica de red del
- * navegador no deja hablar con 127.0.0.1 desde una pagina https, se ofrece
- * descargar el mismo contenido como archivo, que es el camino de respaldo.
+ * The result goes to the assistant's local bridge. If the browser's network
+ * policy does not allow talking to 127.0.0.1 from an https page, it offers
+ * to download the same content as a file, which is the fallback path.
  *
- * __PUERTO__ y __FICHA__ los sustituye puente.py al servirlo.
+ * puente.py replaces __PUERTO__ and __FICHA__ when it serves this file.
  */
 (async function () {
   var PUENTE = "http://127.0.0.1:__PUERTO__/sincronizar?t=__FICHA__";
@@ -34,7 +34,7 @@
     return;
   }
 
-  // El mismo servicio AJAX que usa la interfaz de Moodle para pintarse.
+  // The same AJAX service the Moodle interface uses to draw itself.
   async function llamar(metodo, args) {
     var r = await fetch(cfg.wwwroot + "/lib/ajax/service.php?sesskey=" +
                         encodeURIComponent(cfg.sesskey) + "&info=" + metodo, {
@@ -55,7 +55,7 @@
   var diagnostico = [];
   var cursos = [];
 
-  // 1. Las materias matriculadas, en todas sus clasificaciones.
+  // 1. The enrolled courses, in all their classifications.
   try {
     var d = await llamar("core_course_get_enrolled_courses_by_timeline_classification",
                          { classification: "all", limit: 0, offset: 0,
@@ -66,7 +66,7 @@
     diagnostico.push("timeline fallo: " + e.message);
   }
 
-  // 2. Respaldo: leer las tarjetas de /my/courses.php tal como estan pintadas.
+  // 2. Fallback: read the cards on /my/courses.php as they are drawn.
   if (!cursos.length) {
     var vistos = {};
     document.querySelectorAll('a[href*="/course/view.php?id="]').forEach(function (a) {
@@ -86,13 +86,13 @@
     return;
   }
 
-  // 3. Las proximas entregas, del mismo bloque que Moodle pinta en el inicio.
+  // 3. The upcoming assignments, from the same block Moodle draws on the home page.
   var porCurso = {};
   try {
     var desde = Math.floor(Date.now() / 1000) - 60 * 60 * 24 * 60;
-    // El parametro se llama limitnum, no limit: con el nombre mal, Moodle
-    // responde «Detectado valor de parametro no valido» y nos quedamos sin
-    // plazos sin saber por que.
+    // The parameter is called limitnum, not limit: with the wrong name, Moodle
+    // answers «Detectado valor de parametro no valido» (invalid parameter value)
+    // and we are left with no deadlines without knowing why.
     var ev = await llamar("core_calendar_get_action_events_by_timesort",
                           { limitnum: 50, timesortfrom: desde,
                             limittononsuspendedevents: true });
@@ -123,8 +123,8 @@
     diagnostico: diagnostico
   };
 
-  // 4. Al puente. Content-Type de texto plano a proposito: asi la peticion es
-  // «simple» y no arrastra la negociacion previa de CORS.
+  // 4. To the bridge. Plain-text Content-Type on purpose: that way the request
+  // is "simple" and does not trigger a CORS preflight.
   try {
     var r = await fetch(PUENTE, {
       method: "POST",
@@ -139,7 +139,7 @@
     diagnostico.push("puente: " + e.message);
   }
 
-  // 5. Respaldo que siempre funciona: descargar y cargar a mano.
+  // 5. Fallback that always works: download it and load it by hand.
   var blob = new Blob([JSON.stringify(carga, null, 1)],
                       { type: "application/json" });
   var a = document.createElement("a");

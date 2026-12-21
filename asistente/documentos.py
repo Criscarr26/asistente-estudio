@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Extraer texto de los materiales de clase para poder indizarlos.
+"""Extract text from class materials so they can be indexed.
 
-Una grabacion se mide en segundos y se cita por el minuto. Un documento no:
-se cita por la pagina, la diapositiva o el parrafo. Para que el resto del
-sistema no tenga que distinguirlos, aqui se produce la misma pieza que
-produce la transcripcion, un Fragmento con «inicio» y «fin», solo que esos
-numeros significan otra cosa segun el tipo de fuente. Quien formatea la cita
-es el unico que necesita saberlo.
+A recording is measured in seconds and cited by the minute. A document is
+not: it is cited by the page, the slide or the paragraph. So that the rest of
+the system does not have to tell them apart, this module produces the same
+piece the transcription produces, a Fragmento with "inicio" and "fin", only
+those numbers mean something else depending on the source type. Whoever
+formats the citation is the only one who needs to know.
 
-No se usa OCR. Un PDF escaneado sin capa de texto se rechaza diciendolo, en
-vez de indizar paginas vacias que luego nadie entiende por que no responden.
+No OCR is used. A scanned PDF with no text layer is rejected with a message,
+instead of indexing empty pages that nobody later understands why they never
+answer.
 """
 import os
 import re
@@ -19,14 +20,14 @@ from .indice import Fragmento
 
 ADMITIDOS = (".pdf", ".docx", ".pptx", ".txt", ".md", ".html", ".htm")
 
-# En que se cita cada formato. Un PDF tiene paginas de verdad; un .docx no, de
-# modo que lo que se numera ahi son apartados y asi se dice.
+# What each format is cited by. A PDF has real pages; a .docx does not, so
+# what gets numbered there are sections, and it says so.
 UNIDAD = {".pdf": "pagina", ".pptx": "diapositiva", ".docx": "apartado",
           ".txt": "parrafo", ".md": "parrafo", ".html": "parrafo",
           ".htm": "parrafo"}
 
-CARACTERES = 900        # tope de un fragmento de documento
-MINIMO = 120            # por debajo de esto, un fragmento no se sostiene solo
+CARACTERES = 900        # cap for a document fragment
+MINIMO = 120            # below this, a fragment does not stand on its own
 
 
 def _limpiar(texto):
@@ -36,7 +37,7 @@ def _limpiar(texto):
     return texto.strip()
 
 
-# --- un extractor por formato ---------------------------------------------
+# --- one extractor per format ---------------------------------------------
 def _de_pdf(ruta):
     from pypdf import PdfReader
     lector = PdfReader(ruta)
@@ -47,8 +48,8 @@ def _de_pdf(ruta):
 def _de_docx(ruta):
     import docx
     doc = docx.Document(ruta)
-    # Los parrafos se agrupan bajo el ultimo titulo visto: asi la cita dice
-    # «apartado 3» y no «parrafo 147», que no le sirve a nadie.
+    # Paragraphs are grouped under the last heading seen: that way the citation says
+    # "section 3" and not "paragraph 147", which is no use to anyone.
     seccion, suelto = 0, []
     for p in doc.paragraphs:
         texto = _limpiar(p.text)
@@ -87,10 +88,11 @@ def _de_pptx(ruta):
 
 
 def _bloques(texto):
-    """Numera el texto plano en bloques, para que la cita diga cual.
+    """Numbers plain text in blocks, so the citation says which one.
 
-    Sin esto todo caeria en el «parrafo 1» y la cita no distinguiria el
-    principio del documento del final, que es justo lo que una cita sirve.
+    Without this everything would fall into "paragraph 1" and the citation would
+    not tell the start of the document from the end, which is exactly what a
+    citation is for.
     """
     actual, n = "", 1
     for parrafo in re.split(r"\n{2,}", texto):
@@ -128,12 +130,12 @@ EXTRACTORES = {".pdf": _de_pdf, ".docx": _de_docx, ".pptx": _de_pptx,
 
 
 def unidad_de(ruta):
-    """En que unidad se cita este archivo."""
+    """The unit this file is cited by."""
     return UNIDAD.get(os.path.splitext(ruta)[1].lower(), "parrafo")
 
 
 def extraer(ruta):
-    """Devuelve [(marca, texto)] con la marca de pagina, lamina o apartado."""
+    """Returns [(marker, text)] with the page, slide or section marker."""
     extension = os.path.splitext(ruta)[1].lower()
     if extension not in EXTRACTORES:
         raise FormatoNoAdmitido(extension, ADMITIDOS)
@@ -150,11 +152,12 @@ def extraer(ruta):
 
 
 def fragmentar(piezas):
-    """Agrupa las piezas en fragmentos del tamano que el indice recupera bien.
+    """Groups the pieces into fragments of the size the index retrieves well.
 
-    Se respeta el limite de la pieza: un fragmento no cruza de una pagina a
-    otra, porque entonces la cita diria una pagina y el texto vendria de dos.
-    Los restos muy cortos se pegan al fragmento anterior de la misma pieza.
+    The piece boundary is respected: a fragment does not cross from one page to
+    another, because then the citation would name one page and the text would
+    come from two. Very short leftovers are attached to the previous fragment of
+    the same piece.
     """
     fragmentos = []
     for marca, texto in piezas:
@@ -163,9 +166,9 @@ def fragmentar(piezas):
             parrafo = parrafo.strip()
             if not parrafo:
                 continue
-            # Un parrafo solo puede pasarse del tope por si mismo: una tabla
-            # larga, una enumeracion sin puntos. Antes entraba entero porque la
-            # comprobacion exigia que el acumulador no estuviera vacio.
+            # A single paragraph can only go over the cap by itself: a long
+            # table, a list without full stops. It used to go in whole because the
+            # check required the accumulator not to be empty.
             while len(parrafo) > CARACTERES:
                 corte = parrafo.rfind(" ", 0, CARACTERES) or CARACTERES
                 if actual:
@@ -193,7 +196,7 @@ def fragmentar(piezas):
 
 
 def de_texto_suelto(texto, marca=1):
-    """Para lo que no viene de un archivo: un mensaje, un anuncio pegado."""
+    """For what does not come from a file: a message, a pasted announcement."""
     texto = _limpiar(texto)
     if len(texto) < 20:
         raise SinTextoLegible("el texto pegado")

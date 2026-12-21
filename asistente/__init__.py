@@ -1,19 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Asistente inteligente de estudio sobre el material de las clases.
+"""Smart study assistant for class material.
 
-Este paquete es la logica del sistema. La interfaz lo llama a el y nunca al
-reves: aqui dentro estan las etapas del canal de procesamiento y las dos del
-de consulta, y nadie de fuera toca un modelo ni un almacen.
+This package is the system's logic. The interface calls it and never the
+other way around: inside are the stages of the processing pipeline and the two
+of the query pipeline, and nothing outside touches a model or a store.
 
-Hay dos caminos de entrada al corpus, no uno:
+There are two ways into the corpus, not one:
 
-    incorporar()            una grabacion: audio, habla, hablantes, indice
-    incorporar_documento()  un material del aula: texto, indice
-    incorporar_texto()      algo pegado a mano, como una conversacion
+    incorporar()            a recording: audio, speech, speakers, index
+    incorporar_documento()  course material: text, index
+    incorporar_texto()      something pasted by hand, like a conversation
 
-Los tres acaban en el mismo sitio, una «fuente» con sus fragmentos indizados,
-y por eso se responden y se citan igual. Lo que cambia es de donde salen y
-cuanto valen, que es lo que guarda la «autoridad» de cada una.
+All three end up in the same place, a "source" with its indexed fragments,
+which is why they are answered and cited the same way. What changes is where
+they come from and how much they are worth, which is what each one's
+"authority" records.
 """
 import os
 import re
@@ -23,12 +24,13 @@ import time
 
 
 def _certificados():
-    """Respeta el almacen de certificados que ya tenga configurado la maquina.
+    """Respects the certificate store the machine already has configured.
 
-    Donde un antivirus inspecciona el TLS, el equipo suele traer definido
-    REQUESTS_CA_BUNDLE con el certificado de esa inspeccion. Pero la descarga
-    de modelos pasa por httpx, que no mira esa variable sino SSL_CERT_FILE, y
-    sin esto falla con un error de certificado que no dice nada util.
+    Where an antivirus inspects TLS, the computer usually has
+    REQUESTS_CA_BUNDLE set to that inspection's certificate. But the model
+    download goes through httpx, which does not read that variable but
+    SSL_CERT_FILE, and without this it fails with a certificate error that says
+    nothing useful.
     """
     paquete = (os.environ.get("REQUESTS_CA_BUNDLE")
                or os.environ.get("CURL_CA_BUNDLE"))
@@ -37,13 +39,13 @@ def _certificados():
 
 
 def _sin_enlaces():
-    """Hace que el cache de modelos guarde archivos de verdad, no enlaces.
+    """Makes the model cache store real files, not links.
 
-    Hugging Face enlaza cada archivo del modelo a un almacen de bloques. En
-    Windows, sin el modo desarrollador activado, esos enlaces se crean a medias
-    y quedan colgando: el directorio los lista, pero abrirlos falla, de modo que
-    el modelo parece estar y no esta, y el error que sale no tiene nada que ver.
-    Copiar ocupa algo mas de disco y no se rompe.
+    Hugging Face links each model file to a block store. On Windows, without
+    developer mode turned on, those links are created halfway and left dangling:
+    the directory lists them but opening them fails, so the model seems to be
+    there and is not, and the error that comes out has nothing to do with it.
+    Copying takes a bit more disk and does not break.
     """
     if os.name == "nt":
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
@@ -73,7 +75,7 @@ ETAPAS = ("Extracción del audio", "Reconocimiento del habla",
 
 
 def _fecha_del_nombre(nombre):
-    """Las grabaciones de Teams traen la fecha en el propio nombre."""
+    """Teams recordings carry the date in their own name."""
     m = re.search(r"(20\d{2})(\d{2})(\d{2})", nombre)
     if m:
         return "%s-%s-%s" % m.groups()
@@ -92,10 +94,10 @@ def _titulo_del_nombre(nombre):
 
 
 class Progreso:
-    """Lo que la pantalla de incorporacion lee para pintarse.
+    """What the incorporation screen reads to draw itself.
 
-    Vive en memoria y lo comparten el hilo que procesa y el que dibuja; por eso
-    cada escritura va bajo el cerrojo.
+    It lives in memory and is shared by the thread that processes and the one
+    that draws; that is why every write happens under the lock.
     """
 
     def __init__(self):
@@ -130,10 +132,10 @@ class Progreso:
 
 
 def _hueco_para(huella):
-    """Decide si se puede ocupar esa huella o ya esta tomada.
+    """Decides whether that fingerprint can be used or is already taken.
 
-    Una fuente que quedo a medias no debe bloquear el reintento: se descarta y
-    se vuelve a empezar. Solo se rechaza la que ya esta bien.
+    A source left half-done must not block the retry: it is discarded and started
+    again. Only one that is already complete is rejected.
     """
     ya = almacen.existe_fuente(huella)
     if not ya:
@@ -147,11 +149,11 @@ def _hueco_para(huella):
 
 
 def _temas_al_final(fuente_id, fragmentos):
-    """El indice de temas se pide al final: ya no bloquea nada.
+    """The topic index is requested at the end: it no longer blocks anything.
 
-    Sin indice de temas se vive; sin transcripcion no. Pero que falle no puede
-    quedar en silencio: antes desaparecia sin dejar rastro y la clase salia con
-    cero temas sin que nadie supiera por que.
+    You can live without a topic index; not without a transcript. But a failure
+    cannot stay silent: it used to vanish without a trace and the class came out
+    with zero topics without anyone knowing why.
     """
     try:
         import json
@@ -165,7 +167,7 @@ def _temas_al_final(fuente_id, fragmentos):
 
 
 def incorporar(ruta, asignatura_id, progreso=None, tamano_modelo="base"):
-    """Encadena las cuatro etapas de una grabacion. Devuelve el id de la fuente."""
+    """Chains the four stages of a recording. Returns the source id."""
     progreso = progreso or Progreso()
     almacen.preparar()
     validar(ruta)
@@ -196,7 +198,7 @@ def incorporar(ruta, asignatura_id, progreso=None, tamano_modelo="base"):
                    % (fuente_id, titulo, duracion))
 
     try:
-        # 2. Habla
+        # 2. Speech
         progreso.poner(etapa=1, fraccion=0.0, detalle="cargando el modelo")
 
         def al_transcribir(hecho, total, segmento):
@@ -214,14 +216,14 @@ def incorporar(ruta, asignatura_id, progreso=None, tamano_modelo="base"):
         almacen.anotar("fuente %d: %d segmentos transcritos"
                        % (fuente_id, len(segmentos)))
 
-        # 3. Hablantes
+        # 3. Speakers
         progreso.poner(etapa=2, fraccion=0.0, detalle="comparando voces")
         atribuir(senal, segmentos,
                  avance=lambda hecho, total: progreso.poner(
                      fraccion=(hecho / total) if total else 0.0))
         voces = len({s.hablante for s in segmentos if s.hablante})
 
-        # 4. Indice
+        # 4. Index
         progreso.poner(etapa=3, fraccion=0.0, detalle="agrupando y vectorizando")
         fragmentos, vectores = indizar(
             segmentos, almacen.MODELOS,
@@ -246,11 +248,11 @@ def incorporar(ruta, asignatura_id, progreso=None, tamano_modelo="base"):
 
 def incorporar_documento(ruta, asignatura_id, tipo="documento", autoridad="oficial",
                          titulo=None, fecha=None, url=None, progreso=None):
-    """Indiza un material del aula. Mucho mas corto: no hay audio que procesar.
+    """Indexes course material. Much shorter: there is no audio to process.
 
-    Se guarda una copia en la carpeta de materiales por la misma razon que se
-    guarda la grabacion: para que la cita siga llevando a algo que se puede
-    abrir aunque el original se mueva.
+    A copy is kept in the materials folder for the same reason the recording is
+    kept: so the citation still leads to something that can be opened even if the
+    original is moved.
     """
     progreso = progreso or Progreso()
     almacen.preparar()
@@ -294,10 +296,10 @@ def incorporar_documento(ruta, asignatura_id, tipo="documento", autoridad="ofici
 
 def incorporar_texto(texto, asignatura_id, titulo, tipo="mensaje",
                      autoridad="estudiante", fecha=None, url=None):
-    """Indiza algo pegado a mano: un anuncio, una conversacion exportada.
+    """Indexes something pasted by hand: an announcement, an exported conversation.
 
-    La huella sale del propio texto, de modo que pegar dos veces lo mismo no
-    crea dos fuentes.
+    The fingerprint comes from the text itself, so pasting the same thing twice
+    does not create two sources.
     """
     import hashlib
 
@@ -324,7 +326,7 @@ def incorporar_texto(texto, asignatura_id, titulo, tipo="mensaje",
 
 def preguntar(pregunta, fuente_id=None, asignatura_id=None, periodo=None,
               tipos=None):
-    """Las dos etapas del canal de consulta, de un tirón."""
+    """The two stages of the query pipeline, in one go."""
     pasajes = recuperar(pregunta, fuente_id=fuente_id, asignatura_id=asignatura_id,
                         periodo=periodo, tipos=tipos)
     texto, citados = redactar(pregunta, pasajes)

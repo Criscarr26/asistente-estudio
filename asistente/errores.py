@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Las excepciones propias del asistente.
+"""The assistant's own exceptions.
 
-Una por cada situacion de la tabla 6 del reporte. Todas llevan un mensaje ya
-redactado para el estudiante, porque quien las captura es la interfaz y no
-tiene por que saber explicar el fallo.
+One for each situation in table 6 of the report. They all carry a message
+already written for the student, because the one that catches them is the
+interface and it has no reason to know how to explain the failure.
 """
 
 
 class ErrorDelAsistente(Exception):
-    """Raiz de todo lo que el sistema sabe que puede salir mal."""
+    """Root of everything the system knows can go wrong."""
 
 
 class FormatoNoAdmitido(ErrorDelAsistente):
@@ -60,7 +60,7 @@ class EspacioInsuficiente(ErrorDelAsistente):
 
 
 class SinPasajesPertinentes(ErrorDelAsistente):
-    """No es un fallo: es la respuesta correcta cuando la clase no trató el tema."""
+    """Not a failure: it is the right answer when the class did not cover the topic."""
 
     def __init__(self, alcance):
         super().__init__(
@@ -69,11 +69,10 @@ class SinPasajesPertinentes(ErrorDelAsistente):
 
 
 class SinTextoLegible(ErrorDelAsistente):
-    """Un PDF escaneado, o un documento vacio.
+    """A scanned PDF, or an empty document.
 
-    Se dice en vez de indizar paginas en blanco: un documento que entra y no
-    responde nunca es mas desconcertante que uno que se rechaza explicando
-    por que.
+    It says so instead of indexing blank pages: a document that goes in and never
+    answers is more confusing than one that is rejected with an explanation.
     """
 
     def __init__(self, nombre):

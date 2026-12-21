@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Conexiones: el Aula Virtual y Microsoft Teams.
+"""Connections: the virtual classroom and Microsoft Teams.
 
-Esta pantalla tiene que hacer algo que no es habitual: explicar por que una
-de las dos conexiones funciona de una manera rara y la otra no funciona
-todavia. Se hace aqui, con todas las letras, porque la alternativa es un
-boton que falla sin decir por que.
+This screen has to do something unusual: explain why one of the two
+connections works in an odd way and the other does not work yet. It is done
+here, in plain words, because the alternative is a button that fails without
+saying why.
 """
 import html
 import json
@@ -29,7 +29,7 @@ def _resumen(nombre, estado, detalle, cuando):
         unsafe_allow_html=True)
 
 
-# --- Aula Virtual ----------------------------------------------------------
+# --- Virtual classroom -----------------------------------------------------
 def _aula():
     guardado = almacen.estado_conexion("campus")
     _resumen("Aula Virtual del ITLA", guardado.get("estado", "sin_conectar"),
@@ -68,11 +68,11 @@ def _aula():
         "Ve a <b>Mis cursos</b> y pulsa el marcador que acabas de guardar.",
         "Vuelve aquí: las materias aparecen solas."])
 
-    # El marcador NO puede salir por st.markdown. Streamlit limpia el HTML que
-    # se le pasa y le arranca el «javascript:» del href, dejando un «#». El
-    # boton se veia igual de bien, se arrastraba igual de bien, y el favorito
-    # que quedaba no hacia absolutamente nada. Dentro de un componente va en su
-    # propio documento y llega intacto.
+    # The bookmark must NOT go out through st.markdown. Streamlit cleans the HTML
+    # it is given and strips the "javascript:" from the href, leaving a "#". The
+    # button looked just as good, dragged just as well, and the bookmark
+    # left behind did absolutely nothing. Inside a component it goes in its
+    # own document and arrives intact.
     enlace = puente.marcador()
     componentes.html(
         '<!doctype html><meta charset="utf-8">'
@@ -98,7 +98,7 @@ def _aula():
             "direcciones no, porque el navegador borra el «javascript:».")
         st.code(enlace, language=None)
 
-    # Lo que haya llegado por el puente.
+    # Whatever has arrived through the bridge.
     carga = puente.recoger()
     if carga:
         st.session_state["carga_aula"] = carga
@@ -159,7 +159,7 @@ def _sincronizar(carga):
 
 
 def _a_mano():
-    """El camino que no depende de nada: crear la materia uno mismo."""
+    """The path that depends on nothing: create the course yourself."""
     with st.form("materia_a_mano"):
         st.markdown("###### Materia nueva")
         a, b = st.columns(2)

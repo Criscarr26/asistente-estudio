@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Etapa 4: agrupar la transcripcion en fragmentos y convertirlos en vectores.
+"""Stage 4: group the transcript into fragments and turn them into vectors.
 
-Un segmento de Whisper dura unos pocos segundos y aislado no dice nada: «y
-entonces eso es lo que hay que entregar» no se puede recuperar ni entender sin
-lo que vino antes. Por eso se agrupan en fragmentos de hasta un minuto, que es
-la unidad que se indiza, se recupera y se cita.
+A Whisper segment lasts a few seconds and on its own says nothing: "and so
+that is what has to be handed in" cannot be retrieved or understood without
+what came before. That is why they are grouped into fragments of up to a
+minute, which is the unit that is indexed, retrieved and cited.
 """
 import os
 from dataclasses import dataclass, field
@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 from .errores import ModeloNoDisponible
 
 MODELO = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-SEGUNDOS = 55          # duracion maxima de un fragmento
-CARACTERES = 700       # y tope de texto, lo que llegue antes
+SEGUNDOS = 55          # maximum length of a fragment
+CARACTERES = 700       # and a text cap, whichever comes first
 
 _codificador = None
 
@@ -30,7 +30,7 @@ class Fragmento:
 
 
 def agrupar(segmentos):
-    """Junta segmentos consecutivos; corta al cambiar de hablante."""
+    """Joins consecutive segments; cuts by time and length, not by speaker."""
     fragmentos, actual = [], []
 
     def cerrar():
@@ -47,11 +47,11 @@ def agrupar(segmentos):
             hablantes=", ".join(voces)))
         actual.clear()
 
-    # El corte lo manda el tiempo y la longitud, nunca el cambio de hablante.
-    # Cortar por hablante parecia natural, pero deja el indice a merced de la
-    # diarizacion: en cuanto esta oscila, el corpus se vuelve una lista de
-    # fragmentos de cinco segundos que, sueltos, no significan nada y no hay
-    # manera de recuperar. El fragmento es una unidad de tema, no un turno.
+    # The cut is decided by time and length, never by a change of speaker.
+    # Cutting by speaker seemed natural, but it leaves the index at the mercy of
+    # diarization: as soon as it wavers, the corpus turns into a list of
+    # five-second fragments that mean nothing on their own and cannot be
+    # retrieved. The fragment is a unit of topic, not a turn.
     for s in segmentos:
         if actual:
             largo = sum(len(x.texto) + 1 for x in actual)
@@ -63,7 +63,7 @@ def agrupar(segmentos):
 
 
 def codificador(carpeta_modelos):
-    """El modelo de representacion vectorial, cargado una vez por proceso."""
+    """The vector representation model, loaded once per process."""
     global _codificador
     if _codificador is None:
         os.makedirs(carpeta_modelos, exist_ok=True)
@@ -77,7 +77,7 @@ def codificador(carpeta_modelos):
 
 
 def vectorizar(textos, carpeta_modelos, avance=None):
-    """Devuelve un vector normalizado por texto."""
+    """Returns one normalized vector per text."""
     modelo = codificador(carpeta_modelos)
     if avance:
         avance(0, len(textos))
@@ -89,7 +89,7 @@ def vectorizar(textos, carpeta_modelos, avance=None):
 
 
 def indizar(segmentos, carpeta_modelos, avance=None):
-    """De los segmentos atribuidos a los fragmentos con su vector."""
+    """From the attributed segments to the fragments with their vector."""
     fragmentos = agrupar(segmentos)
     vectores = vectorizar([f.texto for f in fragmentos], carpeta_modelos, avance)
     return fragmentos, vectores

@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Etapa 2: convertir la senal en texto con marcas de tiempo.
+"""Stage 2: turn the signal into text with timestamps.
 
-Whisper a traves de faster-whisper, que es la misma arquitectura codificador
-decodificador descrita en el capitulo 2 pero ejecutada con CTranslate2, varias
-veces mas rapida en procesador que la implementacion original. El modelo se
-descarga la primera vez y queda en la carpeta modelos/.
+Whisper through faster-whisper, which is the same encoder-decoder
+architecture described in chapter 2 but run with CTranslate2, several times
+faster on a processor than the original implementation. The model is
+downloaded the first time and stays in the modelos/ folder.
 """
 import os
 from dataclasses import dataclass, field
@@ -29,12 +29,12 @@ class Segmento:
 
 
 def _modelo(nombre, carpeta):
-    """Carga el modelo una sola vez por proceso: pesa y tarda en montarse."""
+    """Loads the model only once per process: it is heavy and slow to set up."""
     if nombre in _cargados:
         return _cargados[nombre]
     try:
         from faster_whisper import WhisperModel
-        # int8 en procesador: es lo que hace viable una portatil sin grafica.
+        # int8 on the processor: it is what makes a laptop without a graphics card viable.
         m = WhisperModel(MODELOS[nombre], device="cpu", compute_type="int8",
                          download_root=carpeta)
     except Exception as e:
@@ -45,11 +45,12 @@ def _modelo(nombre, carpeta):
 
 def transcribir(senal, carpeta_modelos, idioma="es", tamano=POR_DEFECTO,
                 avance=None, cancelado=None):
-    """Devuelve la lista de segmentos con su texto y su minuto.
+    """Returns the list of segments with their text and their minute.
 
-    `avance` recibe los segundos ya transcritos y el total; `cancelado` es una
-    funcion que, si devuelve verdadero, interrumpe conservando lo hecho hasta
-    ese punto, que es lo que pide el boton «Detener y conservar lo transcrito».
+    `avance` receives the seconds already transcribed and the total; `cancelado`
+    is a function that, if it returns true, stops while keeping what was done up
+    to that point, which is what the "Detener y conservar lo transcrito" (stop
+    and keep the transcript) button asks for.
     """
     os.makedirs(carpeta_modelos, exist_ok=True)
     modelo = _modelo(tamano, carpeta_modelos)
@@ -58,9 +59,9 @@ def transcribir(senal, carpeta_modelos, idioma="es", tamano=POR_DEFECTO,
     try:
         trozos, info = modelo.transcribe(
             senal, language=idioma, beam_size=1,
-            vad_filter=True,                     # descarta los silencios largos
+            vad_filter=True,                     # drops long silences
             vad_parameters={"min_silence_duration_ms": 700},
-            condition_on_previous_text=False)    # evita que se enganche repitiendo
+            condition_on_previous_text=False)    # keeps it from getting stuck repeating itself
     except Exception as e:
         raise ModeloNoDisponible("whisper-" + tamano, type(e).__name__)
 
@@ -71,9 +72,9 @@ def transcribir(senal, carpeta_modelos, idioma="es", tamano=POR_DEFECTO,
         if texto:
             nuevo = Segmento(float(t.start), float(t.end), texto)
             segmentos.append(nuevo)
-        # El segmento va en la llamada: la pantalla enseña las ultimas frases
-        # segun salen, no al final, que es cuando ya no sirven de prueba de que
-        # el sistema avanza.
+        # The segment goes in the call: the screen shows the latest sentences
+        # as they come out, not at the end, when they no longer serve as proof that
+        # the system is making progress.
         if avance:
             avance(float(t.end), duracion, nuevo)
         if cancelado and cancelado():

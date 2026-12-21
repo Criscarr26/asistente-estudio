@@ -1,38 +1,39 @@
 # -*- coding: utf-8 -*-
-"""Etapa 5: encontrar los pasajes que hablan de lo que se pregunta.
+"""Stage 5: find the passages that talk about what is being asked.
 
-La pregunta se lleva al mismo espacio vectorial que los fragmentos y se piden
-los mas proximos. El umbral es la pieza delicada: sin el, el sistema siempre
-devuelve algo, y «lo mas parecido» de un corpus que no trata el tema sigue sin
-tratar el tema.
+The question is taken to the same vector space as the fragments and the
+closest ones are requested. The threshold is the delicate piece: without it,
+the system always returns something, and "the closest match" from a corpus
+that does not cover the topic still does not cover the topic.
 
-Lo que se anade aqui sobre la primera version es que el corpus ya no es
-homogeneo. Antes todo eran clases grabadas y todas valian lo mismo. Ahora
-conviven la grabacion, el documento que colgo la profesora, el enunciado de
-una tarea y un mensaje de un companero, y de varios cuatrimestres. Dos cosas
-se siguen de ahi:
+What is added here over the first version is that the corpus is no longer
+uniform. Before, everything was recorded classes and they were all worth the
+same. Now the recording, the document the teacher posted, an assignment
+statement and a classmate's message live side by side, and from several
+terms. Two things follow from that:
 
-  - La pertinencia y la credibilidad son distintas. Un mensaje de un
-    companero puede tratar exactamente el tema que se pregunta; eso lo hace
-    pertinente, no fiable. Por eso el umbral se aplica a la distancia cruda y
-    la autoridad solo reordena lo que ya paso el umbral: lo del docente sube,
-    lo del chat baja, pero nada se oculta.
-  - Lo viejo puede estar desfasado. Lo de un periodo anterior se penaliza un
-    poco, sin descartarlo, porque a veces es justo lo que se busca.
+  - Relevance and credibility are different. A classmate's message can be
+    about exactly the topic being asked; that makes it relevant, not
+    reliable. That is why the threshold is applied to the raw distance and
+    authority only reorders what already passed the threshold: the
+    teacher's material goes up, the chat goes down, but nothing is hidden.
+  - Old material may be out of date. Material from a previous term is
+    penalized a little, without discarding it, because sometimes it is
+    exactly what is being looked for.
 """
 from .almacen import MODELOS, buscar, periodo_activo
 from .errores import SinPasajesPertinentes
 from .indice import vectorizar
 
-# Distancia coseno. Por encima de esto los pasajes ya no hablan del asunto;
-# el valor sale de probar preguntas con respuesta conocida y preguntas sobre
-# temas que nunca se trataron en las clases del periodo.
+# Cosine distance. Above this the passages are no longer about the subject;
+# the value comes from trying questions with a known answer and questions about
+# topics that were never covered in the term's classes.
 UMBRAL = 0.62
 CUANTOS = 6
 
-# Lo que se le suma a la distancia de un pasaje segun de donde venga. No es
-# una probabilidad, es un desempate: a igualdad de pertinencia, manda lo que
-# dijo quien imparte la materia.
+# What is added to a passage's distance depending on where it comes from. It is not
+# a probability, it is a tie-breaker: with equal relevance, what the person
+# teaching the course said wins.
 PESO_AUTORIDAD = {"oficial": 0.00, "docente": 0.02, "estudiante": 0.08}
 PESO_PERIODO_VIEJO = 0.05
 
@@ -42,14 +43,14 @@ NOMBRE_TIPO = {"clase": "clase", "documento": "documento", "anuncio": "anuncio",
 
 def recuperar(pregunta, fuente_id=None, asignatura_id=None, periodo=None,
               tipos=None, cuantos=CUANTOS, umbral=UMBRAL):
-    """Devuelve los pasajes pertinentes o explica que no los hay."""
+    """Returns the relevant passages or explains that there are none."""
     pregunta = (pregunta or "").strip()
     if len(pregunta) < 3:
         raise SinPasajesPertinentes("una pregunta tan corta")
 
     vector = vectorizar([pregunta], MODELOS)[0]
-    # Se piden mas de los que se van a usar: el reordenado por autoridad solo
-    # sirve si hay de donde elegir.
+    # More are requested than will be used: reordering by authority only
+    # helps if there is something to choose from.
     candidatos = buscar(vector, cuantos=max(cuantos * 3, 12), fuente_id=fuente_id,
                         asignatura_id=asignatura_id, periodo=periodo, tipos=tipos)
 
@@ -70,7 +71,7 @@ def recuperar(pregunta, fuente_id=None, asignatura_id=None, periodo=None,
 
 
 def _alcance(fuente_id, asignatura_id, periodo, candidatos):
-    """El texto del «no se dijo nada sobre eso», con el alcance que se uso."""
+    """The text for "nothing was said about that", with the scope that was used."""
     if fuente_id:
         return "esta clase"
     if asignatura_id and candidatos:
@@ -83,12 +84,12 @@ def _alcance(fuente_id, asignatura_id, periodo, candidatos):
 
 
 def cita(pasaje):
-    """La marca que se muestra al lado de cada afirmacion.
+    """The marker shown next to each statement.
 
-    Cambia con el tipo de fuente porque la unidad de referencia cambia: una
-    grabacion se cita por el minuto y un documento por la pagina. Citar una
-    pagina como si fuera un minuto seria una referencia que no se puede
-    comprobar, que es lo contrario de lo que una cita sirve.
+    It changes with the source type because the unit of reference changes: a
+    recording is cited by the minute and a document by the page. Citing a page
+    as if it were a minute would be a reference that cannot be checked, which is
+    the opposite of what a citation is for.
     """
     titulo = pasaje.get("titulo") or "sin título"
     unidad = pasaje.get("unidad") or (
@@ -106,11 +107,11 @@ def cita(pasaje):
 
 
 def procedencia(pasaje):
-    """De donde sale un pasaje, en una linea, para ponerlo bajo la respuesta.
+    """Where a passage comes from, in one line, to put under the answer.
 
-    Lleva el tipo, la materia y la fecha a proposito: el requisito no es solo
-    citar, es que se pueda ver si lo que se cita es material de clase o la
-    conversacion de un grupo, y de cuando.
+    It carries the type, the course and the date on purpose: the requirement is
+    not only to cite, but to make it possible to see whether what is cited is
+    class material or a group's conversation, and from when.
     """
     partes = [NOMBRE_TIPO.get(pasaje.get("tipo") or "clase", "fuente")]
     if pasaje.get("asignatura"):

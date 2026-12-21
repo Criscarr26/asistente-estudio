@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Las materias: el listado, el espacio de cada una y una fuente abierta.
+"""The courses: the list, each one's space and an open source.
 
-Las tres estan en el mismo modulo porque son el mismo recorrido: de todas las
-materias, a una, a lo que hay dentro de ella. Separarlas en tres archivos
-obligaria a repetir la navegacion de vuelta en los tres.
+All three are in the same module because they are the same path: from all
+the courses, to one, to what is inside it. Splitting them into three files
+would mean repeating the way back in all three.
 """
 import json
 import os
@@ -20,7 +20,7 @@ def _reloj(s):
     return "%02d:%02d" % (s // 60, s % 60)
 
 
-# --- listado de materias ---------------------------------------------------
+# --- course list -----------------------------------------------------------
 def pintar_listado():
     barra("Materias")
     periodos = almacen.listar_periodos()
@@ -81,7 +81,7 @@ def pintar_listado():
                     ir("Materia", materia=m["id"])
 
 
-# --- una materia -----------------------------------------------------------
+# --- one course ------------------------------------------------------------
 def pintar_materia():
     barra("Materia")
     mid = st.session_state.get("materia")
@@ -168,7 +168,7 @@ def pintar_materia():
             st.markdown("[Abrir esta materia en Campus Virtual](%s)" % m["url"])
 
 
-# --- una fuente abierta ----------------------------------------------------
+# --- an open source --------------------------------------------------------
 def pintar_fuente():
     barra("Fuente")
     fid = st.session_state.get("fuente")
@@ -255,8 +255,8 @@ def _clase(fuente, segmentos, temas):
             for s in mostrados:
                 quien = s["hablante"]
                 resaltado = busca and busca.lower() in s["texto"].lower()
-                # Sin separacion fiable de voces no se pinta ninguna etiqueta:
-                # un nombre equivocado se lee como un hecho.
+                # Without reliable voice separation no label is drawn:
+                # a wrong name reads as a fact.
                 rotulo = ("<div style='font-size:11.5px;font-weight:650;"
                           "color:#1e4c8f;text-transform:uppercase;"
                           "letter-spacing:.5px'>%s</div>" % quien) if quien else ""
@@ -272,8 +272,9 @@ def _clase(fuente, segmentos, temas):
 
 
 def _documento(fuente, temas):
-    """Un documento no tiene video ni intervenciones: se muestra su contenido
-    indizado tal como se recupera, para que se vea exactamente que se cita."""
+    """A document has no video or turns: its indexed content is shown just as
+    it is retrieved, so you can see exactly what is cited.
+    """
     with almacen.conexion() as cx:
         trozos = [dict(f) for f in cx.execute(
             "SELECT inicio, texto FROM fragmentos WHERE fuente_id = ? "

@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""La consulta: la pregunta, la respuesta y de donde sale cada cosa.
+"""The query: the question, the answer and where each thing comes from.
 
-Cada afirmacion lleva al lado la fuente y el punto exacto de los que sale, y
-esas marcas abren la fuente por ahi. Si nada de lo indizado trata el asunto,
-el sistema lo dice en vez de inventarlo.
+Each statement carries next to it the source and the exact point it comes
+from, and those markers open the source at that point. If nothing indexed
+covers the subject, the system says so instead of making it up.
 
-Lo que cambia respecto a la primera version es que ahora el corpus es mixto:
-conviven la grabacion, el documento del aula y la conversacion de un grupo.
-Por eso debajo de cada cita va su procedencia, y por eso un pasaje de chat se
-senala como tal. Citar sin decir de que clase de fuente se cita seria media
-cita.
+What changes from the first version is that the corpus is now mixed: the
+recording, the virtual-classroom document and a group's conversation live
+side by side. That is why each citation carries its origin underneath, and
+why a chat passage is flagged as such. Citing without saying what kind of
+source is cited would be half a citation.
 """
 import re
 
@@ -30,7 +30,7 @@ TIPOS = {"clase": "Clases grabadas", "documento": "Documentos",
 
 
 def _con_citas(texto, citas):
-    """Cambia los [n] del modelo por la etiqueta de la fuente."""
+    """Replaces the model's [n] with the source's label."""
     def sustituir(m):
         i = int(m.group(1)) - 1
         return (" <span class='minuto'>%s</span>" % citas[i]["cita"]) \
@@ -39,11 +39,11 @@ def _con_citas(texto, citas):
 
 
 def _alcance():
-    """La columna de la izquierda: sobre que se pregunta.
+    """The left column: what is being asked about.
 
-    El alcance esta a la vista y no escondido porque es lo que explica una
-    respuesta vacia: «no se dijo nada» significa cosas muy distintas si se
-    esta preguntando a una materia o a todas.
+    The scope is in plain view and not hidden because it is what explains an
+    empty answer: "nothing was said" means very different things depending on
+    whether one course or all of them are being asked.
     """
     estilo.apartado("Buscar en")
     materias = almacen.listar_asignaturas()

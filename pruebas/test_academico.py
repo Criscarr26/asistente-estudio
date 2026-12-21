@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""El modelo academico: periodos, materias, fuentes y filtros.
+"""The academic model: terms, courses, sources and filters.
 
-Lo que se protege aqui es sobre todo que no se dupliquen materias y que el
-historico no se pierda, porque son las dos cosas que pide el requisito y las
-dos que un cambio descuidado rompe sin que salte nada.
+What is protected here is above all that courses are not duplicated and that
+the history is not lost, because those are the two things the requirement
+asks for and the two a careless change breaks without anything going off.
 """
 import random
 
@@ -19,7 +19,7 @@ def vector_cualquiera(semilla=7):
     return [x / norma for x in v]
 
 
-# --- periodos --------------------------------------------------------------
+# --- terms -----------------------------------------------------------------
 def test_solo_un_periodo_activo_a_la_vez(limpio):
     a = limpio.crear_periodo("2026-C2", "Mayo - Agosto 2026", activo=True)
     b = limpio.crear_periodo("2026-C3", "Septiembre - Diciembre 2026", activo=True)
@@ -41,7 +41,7 @@ def test_sin_ningun_periodo_activo_se_toma_el_mas_reciente(limpio):
     assert limpio.periodo_activo()["id"] == nuevo
 
 
-# --- materias --------------------------------------------------------------
+# --- courses ---------------------------------------------------------------
 def test_el_curso_del_aula_se_identifica_por_su_id_no_por_su_nombre(materia):
     pid, _ = materia
     a = almacen.guardar_asignatura(pid, "Nombre viejo", campus_id="4242",
@@ -87,7 +87,7 @@ def test_actualizar_una_materia_no_borra_lo_que_no_se_pasa(materia):
     assert almacen.leer_asignatura(mid)["docente"] == "Rina María Familia"
 
 
-# --- fuentes ---------------------------------------------------------------
+# --- sources ---------------------------------------------------------------
 def _fuente(mid, titulo, huella, **kw):
     fid = almacen.crear_fuente(titulo, mid, huella, **kw)
     almacen.marcar(fid, estado="lista")
@@ -110,7 +110,7 @@ def test_borrar_una_materia_se_lleva_sus_fuentes(materia):
     assert almacen.listar_fuentes(asignatura_id=mid) == []
 
 
-# --- busqueda con filtros --------------------------------------------------
+# --- filtered search -------------------------------------------------------
 def test_los_filtros_del_indice_aislan_de_verdad(materia):
     pid, mid = materia
     otra = almacen.guardar_asignatura(pid, "Seminario II")
@@ -152,7 +152,7 @@ def test_borrar_una_fuente_se_lleva_sus_vectores(materia):
     assert almacen.buscar(v, cuantos=5) == []
 
 
-# --- conexiones ------------------------------------------------------------
+# --- connections -----------------------------------------------------------
 def test_el_estado_de_una_conexion_nunca_guarda_credenciales(limpio):
     limpio.fijar_conexion("teams", "conectado", cuenta="alguien@itla.edu.do",
                           detalle="permisos: User.Read", sincronizado=True)

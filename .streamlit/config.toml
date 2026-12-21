@@ -1,6 +1,6 @@
-# Tema de la interfaz. Se fija aqui para que el asistente se vea igual en
-# cualquier equipo y coincida con el diseno del reporte, en vez de heredar el
-# modo claro u oscuro del sistema de cada uno.
+# Interface theme. It is set here so the assistant looks the same on any
+# computer and matches the report's design, instead of inheriting each
+# system's light or dark mode.
 [theme]
 base = "light"
 primaryColor = "#2e568a"

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""La entrada del programa: cabecera, navegacion y reparto de pantallas.
+"""The program's entry point: header, navigation and screen dispatch.
 
-No sabe nada de modelos ni de almacenes; todo lo pide al paquete asistente.
-Lo unico que decide aqui es que pantalla se pinta y que contexto academico
-esta activo, porque eso lo comparten todas.
+It knows nothing about models or stores; it asks the asistente package for
+everything. The only thing decided here is which screen is drawn and which
+academic context is active, because all of them share that.
 """
 import os
 import sys
@@ -17,8 +17,8 @@ from interfaz import estilo            # noqa: E402
 
 SECCIONES = ["Panel", "Materias", "Consultar", "Incorporar", "Conexiones"]
 
-# Las pantallas que no estan en la barra cuelgan de una que si lo esta, para
-# que al abrirlas la barra siga senalando donde esta uno.
+# The screens that are not in the bar hang off one that is, so
+# that when they are opened the bar still points to where you are.
 PADRE = {"Materia": "Materias", "Fuente": "Materias"}
 
 
@@ -27,11 +27,11 @@ def _al_cambiar_seccion():
 
 
 def cabecera():
-    """La barra superior. Dice siempre en que periodo se esta trabajando.
+    """The top bar. It always says which term is being worked on.
 
-    Ese dato esta arriba y no escondido en un menu porque es el que cambia el
-    significado de todo lo demas: «cuatro materias» quiere decir cosas
-    distintas en un cuatrimestre y en otro.
+    That piece of data is at the top and not hidden in a menu because it is what
+    changes the meaning of everything else: "four courses" means different
+    things in one term and in another.
     """
     estilo.poner_hoja()
     periodo = almacen.periodo_activo()
@@ -45,11 +45,11 @@ def cabecera():
 
 
 def barra(activa):
-    """La navegacion. Guarda su estado bajo una clave propia.
+    """The navigation. It keeps its state under its own key.
 
-    Sin clave, Streamlit la vuelve a crear en cada repintado con el indice que
-    se le pase y la seleccion se pierde: se pulsa una seccion y la pantalla no
-    cambia.
+    Without a key, Streamlit creates it again on every repaint with the index it
+    is given and the selection is lost: you click a section and the screen does
+    not change.
     """
     cabecera()
     activa = PADRE.get(activa, activa)
@@ -62,14 +62,15 @@ def barra(activa):
 
 
 def ir(pantalla, **extra):
-    """Cambia de pantalla. La barra se sincroniza en el repintado siguiente,
-    porque Streamlit no deja tocar la clave de un control ya dibujado."""
+    """Changes screen. The bar syncs on the next repaint,
+    because Streamlit does not allow touching the key of a control already drawn.
+    """
     st.session_state["pantalla"] = pantalla
     st.session_state["forzar_seccion"] = PADRE.get(pantalla, pantalla)
     st.session_state.update(extra)
-    # scope="app" porque esto se llama tambien desde dentro de un fragmento, y
-    # alli un rerun normal repintaria solo el fragmento y no cambiaria de
-    # pantalla.
+    # scope="app" because this is also called from inside a fragment, and
+    # there a normal rerun would repaint only the fragment and would not change
+    # the screen.
     st.rerun(scope="app")
 
 
@@ -79,12 +80,12 @@ def reloj(segundos):
 
 @st.cache_resource(show_spinner=False)
 def _calentar():
-    """Carga el modelo de vectores nada mas abrir, en segundo plano.
+    """Loads the vector model right on opening, in the background.
 
-    Montarlo lleva mas de un minuto la primera vez en un proceso nuevo. Si se
-    deja para la primera pregunta, esa pregunta tarda un minuto largo y parece
-    que el sistema no responde; haciendolo al arrancar, la espera cae donde el
-    usuario todavia esta mirando el panel.
+    Setting it up takes more than a minute the first time in a new process. If it
+    is left for the first question, that question takes well over a minute and
+    the system seems not to answer; doing it at startup, the wait falls while the
+    user is still looking at the dashboard.
     """
     import threading
 
@@ -96,7 +97,7 @@ def _calentar():
 
 @st.cache_resource(show_spinner=False)
 def _migrar_una_vez():
-    """La base vieja se sube al modelo academico al primer arranque."""
+    """The old database is moved to the academic model on first start."""
     try:
         return almacen.migrar()
     except Exception as e:

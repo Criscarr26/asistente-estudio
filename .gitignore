@@ -1,4 +1,4 @@
-# Lo que genera el programa al usarse
+# What the program generates while in use
 .venv/
 datos/
 modelos/
@@ -9,6 +9,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Sistema
+# Operating system
 Thumbs.db
 desktop.ini

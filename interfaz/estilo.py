@@ -1,27 +1,27 @@
 # -*- coding: utf-8 -*-
-"""El sistema de diseno: los valores y las piezas que usan todas las pantallas.
+"""The design system: the values and pieces every screen uses.
 
-Esta en un modulo aparte por la misma razon que almacen.py lo esta: para que
-el aspecto se cambie en un sitio y no en seis. Ninguna pantalla escribe un
-color ni un tamano a mano; todas piden una pieza de aqui.
+It is in a separate module for the same reason almacen.py is: so the look is
+changed in one place and not in six. No screen writes a color or a size by
+hand; they all ask for a piece from here.
 
-De donde sale la identidad
---------------------------
-Del portal del ITLA: el azul marino de la cabecera, el cian de «Académico» y
-el ambar de «Finanzas». No se copia la pagina, se toma su paleta, porque el
-asistente tiene que parecer parte de lo mismo que el aula virtual y no una
-aplicacion ajena pegada al lado.
+Where the identity comes from
+-----------------------------
+From the ITLA portal: the navy blue of the header, the cyan of "Académico"
+and the amber of "Finanzas". The page is not copied, its palette is taken,
+because the assistant has to look like part of the same thing as the virtual
+classroom and not like a foreign application stuck next to it.
 
-Las reglas que se siguen
-------------------------
-  - Una sola escala de espaciado, en multiplos de 4.
-  - Tres pesos de texto y cuatro tamanos. Mas no hace falta y lo unico que
-    consigue es que dos pantallas se parezcan sin ser iguales.
-  - El color nunca es el unico portador de informacion: un estado lleva
-    siempre su palabra, porque quien no distingue el verde del ambar tiene
-    que poder usar esto igual.
-  - El movimiento acompana, no entretiene. Nada dura mas de 200 ms y todo
-    respeta a quien pide menos movimiento en su sistema.
+The rules followed
+------------------
+  - A single spacing scale, in multiples of 4.
+  - Three text weights and four sizes. More is not needed and all it
+    achieves is two screens that look alike without being the same.
+  - Color is never the only carrier of information: a state always carries
+    its word, because someone who cannot tell green from amber has to be
+    able to use this just the same.
+  - Motion supports, it does not entertain. Nothing lasts more than 200 ms
+    and everything respects people who ask for less motion on their system.
 """
 import streamlit as st
 
@@ -63,7 +63,7 @@ HOJA = """
   .stApp {background:var(--fondo);}
   .block-container {padding-top:1rem; padding-bottom:3rem; max-width:1240px;}
 
-  /* --- cabecera --- */
+  /* --- header --- */
   .cab {background:linear-gradient(100deg,var(--marino) 0%,var(--azul) 58%,#2d63a8 100%);
         color:#fff; border-radius:16px; padding:18px 24px; margin-bottom:18px;
         display:flex; align-items:center; gap:16px; flex-wrap:wrap;
@@ -79,14 +79,14 @@ HOJA = """
   .cab .punto {width:8px; height:8px; border-radius:50%; background:#6fdc8c;
         box-shadow:0 0 0 3px rgba(111,220,140,.25);}
 
-  /* --- titulos --- */
+  /* --- titles --- */
   .tit {font-size:21px; font-weight:650; color:var(--tinta); letter-spacing:-.3px;
         margin:0 0 3px;}
   .sub {font-size:13.5px; color:var(--tenue); margin:0 0 14px;}
   .apartado {font-size:12px; font-weight:650; text-transform:uppercase;
         letter-spacing:.7px; color:var(--tenue); margin:22px 0 10px;}
 
-  /* --- tarjetas --- */
+  /* --- cards --- */
   .tarjeta {background:var(--papel); border:1px solid var(--linea);
         border-radius:var(--r); padding:16px 18px; height:100%;
         transition:border-color .16s ease, box-shadow .16s ease;}
@@ -98,14 +98,14 @@ HOJA = """
         background:var(--suave); color:var(--azul); padding:4px 8px;
         border-radius:5px; margin-bottom:7px; letter-spacing:.4px;}
 
-  /* --- cifras del panel --- */
+  /* --- dashboard figures --- */
   .cifra {background:var(--papel); border:1px solid var(--linea);
         border-radius:var(--r); padding:15px 17px;}
   .cifra .n {font-size:27px; font-weight:680; color:var(--marino);
         line-height:1.1; letter-spacing:-.7px;}
   .cifra .q {font-size:12.5px; color:var(--tenue); margin-top:3px;}
 
-  /* --- cintas de estado --- */
+  /* --- status ribbons --- */
   .cinta {font-size:11.5px; font-weight:620; padding:3px 10px; border-radius:20px;
         display:inline-block; white-space:nowrap; letter-spacing:.2px;}
   .bien   {background:var(--bien-f);   color:var(--bien);}
@@ -113,7 +113,7 @@ HOJA = """
   .mal    {background:var(--mal-f);    color:var(--mal);}
   .espera {background:var(--espera-f); color:var(--espera);}
 
-  /* --- la marca de una cita --- */
+  /* --- a citation marker --- */
   .minuto {font:500 12.5px/1 ui-monospace,Consolas,monospace; background:var(--suave);
         color:var(--azul); padding:3px 8px; border-radius:5px;
         border:1px solid #d3dfee; white-space:nowrap;}
@@ -121,7 +121,7 @@ HOJA = """
   .aviso-chat {background:var(--curso-f); color:var(--curso); font-size:12px;
         padding:7px 11px; border-radius:7px; margin-top:8px;}
 
-  /* --- plazos --- */
+  /* --- deadlines --- */
   .plazo {display:flex; align-items:center; gap:11px; padding:9px 0;
         border-bottom:1px solid var(--linea);}
   .plazo:last-child {border-bottom:none;}
@@ -132,30 +132,30 @@ HOJA = """
   .plazo .que {font-size:13.5px; color:var(--tinta); line-height:1.35;}
   .plazo .cual {font-size:11.5px; color:var(--tenue);}
 
-  /* --- vacios --- */
+  /* --- empty states --- */
   .vacio {background:var(--papel); border:1px dashed #ccd7e6; border-radius:var(--r);
         padding:34px 24px; text-align:center;}
   .vacio .q {font-size:15px; font-weight:600; color:var(--tinta); margin-bottom:5px;}
   .vacio .p {font-size:13.5px; color:var(--tenue); max-width:430px; margin:0 auto;}
 
-  /* --- paso a paso --- */
+  /* --- step by step --- */
   .paso {display:flex; gap:12px; padding:10px 0;}
   .paso .n {flex:0 0 24px; height:24px; border-radius:50%; background:var(--azul);
         color:#fff; font-size:12.5px; font-weight:650; display:flex;
         align-items:center; justify-content:center;}
   .paso .t {font-size:13.5px; color:var(--tinta); line-height:1.55;}
 
-  /* --- controles de Streamlit --- */
+  /* --- Streamlit controls --- */
   .stButton>button {border-radius:9px; font-weight:560; font-size:13.5px;
         border:1px solid var(--linea); transition:all .14s ease;}
   .stButton>button:hover {border-color:var(--azul); color:var(--azul);}
   div[data-testid="stRadio"]>div {gap:5px;}
 
-  /* --- la navegacion ---
-     Es un radio de Streamlit, porque guarda su estado solo y sobrevive a los
-     repintados, pero no tiene por que parecerlo: en la pantalla son pestanas.
-     Se apunta por aria-label para no tocar los demas radios de la aplicacion,
-     como el del alcance de la consulta, que si deben verse como una lista. */
+  /* --- navigation ---
+     It is a Streamlit radio, because it keeps its own state and survives
+     repaints, but it does not have to look like one: on screen they are tabs.
+     It is targeted by aria-label so the app's other radios are not touched,
+     like the query scope one, which should look like a list. */
   div[data-testid="stRadioGroup"][aria-label="Secciones"] {gap:7px;}
   div[data-testid="stRadioGroup"][aria-label="Secciones"]
     label[data-testid="stRadioOption"] {
@@ -181,9 +181,9 @@ HOJA = """
   div[data-testid="stRadioGroup"][aria-label="Secciones"]
     label[data-selected="true"] p {color:#fff;}
 
-  /* Streamlit rotula el selector de archivos en ingles y no deja traducirlo
-     desde Python. Se sustituye solo la etiqueta del boton; la linea de abajo
-     se deja tal cual porque son las extensiones admitidas, que hacen falta. */
+  /* Streamlit labels the file picker in English and does not let it be
+     translated from Python. Only the button label is replaced; the line below
+     is left as it is because it lists the accepted extensions, which are needed. */
   [data-testid="stFileUploaderDropzone"] button
     [data-testid="stMarkdownContainer"] p {font-size:0; line-height:0;}
   [data-testid="stFileUploaderDropzone"] button
@@ -207,9 +207,9 @@ def poner_hoja():
     st.markdown(HOJA, unsafe_allow_html=True)
 
 
-# --- piezas ----------------------------------------------------------------
+# --- pieces ----------------------------------------------------------------
 def cinta(estado):
-    """La etiqueta de un estado. Lleva siempre la palabra, no solo el color."""
+    """A state's label. It always carries the word, not just the color."""
     etiqueta, clase = ESTADOS.get(estado, (estado or "Desconocido", "espera"))
     return '<span class="cinta %s">%s</span>' % (clase, etiqueta)
 

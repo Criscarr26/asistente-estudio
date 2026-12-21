@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Incorporar material y seguir el procesamiento.
+"""Incorporate material and follow the processing.
 
-Entran dos cosas muy distintas por la misma puerta: una grabacion, que tarda
-minutos y pasa por cuatro etapas, y un documento, que tarda segundos. Se
-reparten en dos pestanas en vez de en dos pantallas porque para quien lo usa
-es la misma tarea, «meter algo de esta materia».
+Two very different things come in through the same door: a recording, which
+takes minutes and goes through four stages, and a document, which takes
+seconds. They are split into two tabs instead of two screens because for the
+person using it it is the same task, "add something to this course".
 
-Es la pantalla que mas tiempo tiene al usuario esperando, asi que es la que
-mas tiene que contar: etapa, porcentaje, tiempo y las ultimas frases
-reconocidas, que son la prueba de que el sistema avanza.
+It is the screen that keeps the user waiting the longest, so it is the one
+that has the most to tell: stage, percentage, time and the latest recognized
+sentences, which are the proof that the system is making progress.
 """
 import os
 import threading
@@ -51,7 +51,7 @@ def _lanzar(fn, *args, **kw):
         try:
             fn(*args, **kw)
         except Exception:
-            pass        # el progreso ya guarda el error; aqui no hay nadie mirando
+            pass        # the progress object already keeps the error; nobody is watching here
 
     threading.Thread(target=tarea, daemon=True).start()
 
@@ -136,12 +136,12 @@ def _formulario():
 
 @st.fragment(run_every=2)
 def _seguimiento(progreso):
-    """Se repinta sola cada dos segundos.
+    """Repaints itself every two seconds.
 
-    Antes esto era un bucle con una espera y un repintado de toda la pagina, y
-    Streamlit dejaba a la vista, en gris, los restos del formulario anterior,
-    porque el guion nunca llegaba a terminar. Como fragmento se repinta solo
-    este trozo y el resto de la pagina queda quieto.
+    This used to be a loop with a wait and a repaint of the whole page, and
+    Streamlit left the leftovers of the previous form visible, in gray, because
+    the script never got to finish. As a fragment only this piece is repainted
+    and the rest of the page stays still.
     """
     foto = progreso.foto()
     etapa = foto["etapa"]
@@ -167,7 +167,7 @@ def _seguimiento(progreso):
 
     estilo.titulo("Incorporando", st.session_state.get("trabajo", ""))
 
-    # El avance total reparte el peso real: transcribir es lo que tarda.
+    # The overall progress splits the real weight: transcribing is what takes time.
     pesos = (0.08, 0.72, 0.10, 0.10)
     hecho = sum(pesos[:etapa]) + pesos[etapa] * foto["fraccion"]
 

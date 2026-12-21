@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Documentos: extraccion, troceado y la unidad con la que se cita cada cosa.
+"""Documents: extraction, splitting and the unit each thing is cited by.
 
-La unidad de cita tiene prueba propia porque es facil de romper sin darse
-cuenta y el dano es silencioso: una cita que dice «página 7» de un .docx
-senala a un sitio que no existe, y nadie se entera hasta que intenta
-comprobarla.
+The citation unit has its own test because it is easy to break without
+noticing and the damage is silent: a citation that says "página 7" of a .docx
+points to a place that does not exist, and nobody finds out until they try
+to check it.
 """
 import os
 
@@ -22,7 +22,7 @@ def escribir(tmp_path, nombre, texto):
     return str(ruta)
 
 
-# --- formatos --------------------------------------------------------------
+# --- formats ---------------------------------------------------------------
 def test_una_extension_desconocida_se_rechaza(tmp_path):
     with pytest.raises(FormatoNoAdmitido):
         documentos.extraer(escribir(tmp_path, "cosa.xyz", "contenido"))
@@ -57,10 +57,11 @@ def test_el_html_pierde_scripts_y_estilos(tmp_path):
     assert "alert" not in todo and "color:red" not in todo
 
 
-# --- troceado --------------------------------------------------------------
+# --- splitting -------------------------------------------------------------
 def test_ningun_fragmento_se_desborda(tmp_path):
-    """Un parrafo mas largo que el tope tiene que partirse igual: las tablas y
-    las enumeraciones sin puntos lo provocan siempre."""
+    """A paragraph longer than the cap still has to be split: tables and
+    lists without full stops always cause it.
+    """
     cuerpo = "palabra " * 900
     piezas = documentos.extraer(escribir(tmp_path, "denso.txt", cuerpo))
     for f in documentos.fragmentar(piezas):
@@ -81,7 +82,7 @@ def test_el_texto_pegado_demasiado_corto_se_rechaza():
         documentos.de_texto_suelto("muy corto")
 
 
-# --- citas -----------------------------------------------------------------
+# --- citations -------------------------------------------------------------
 @pytest.mark.parametrize("unidad,inicio,esperado", [
     ("minuto", 125, "· 02:05"),
     ("pagina", 7, "· p. 7"),
@@ -102,8 +103,9 @@ def test_un_mensaje_se_cita_por_su_fecha():
 
 
 def test_la_unidad_manda_sobre_el_tipo():
-    """Es lo que evita que un .docx indizado como «documento» se cite por
-    paginas que no tiene."""
+    """It is what keeps a .docx indexed as a "documento" from being cited by
+    pages it does not have.
+    """
     pasaje = {"titulo": "X", "tipo": "documento", "unidad": "apartado", "inicio": 3}
     assert "apartado 3" in cita(pasaje)
 
@@ -133,13 +135,14 @@ def test_el_contexto_avisa_al_modelo_de_lo_que_es_un_chat():
 
 
 def test_la_regla_del_chat_solo_se_manda_si_hay_chat():
-    """Sin esto, el modelo advierte de un chat que no existe.
+    """Without this, the model warns about a chat that does not exist.
 
-    Pasó contra el corpus real: con solo clases y documentos indizados, la
-    respuesta terminaba en «esto sale de un chat, no del material de la clase»
-    hablando de una grabación de clase. La regla le sugería una distinción que
-    en ese contexto no había, y una advertencia falsa sobre el origen de una
-    cita hace justo el daño que la advertencia pretendía evitar.
+    It happened against the real corpus: with only classes and documents
+    indexed, the answer ended with "this comes from a chat, not from the class
+    material" while talking about a class recording. The rule suggested a
+    distinction that did not exist in that context, and a false warning about
+    where a citation comes from does exactly the damage the warning was meant to
+    prevent.
     """
     clase = {"titulo": "Clase", "tipo": "clase", "autoridad": "oficial"}
     doc = {"titulo": "Guía", "tipo": "documento", "autoridad": "oficial"}
@@ -153,8 +156,8 @@ def test_la_regla_del_chat_solo_se_manda_si_hay_chat():
     assert "no del material de la clase" in mixto and "ESTUDIANTES" in mixto
 
 
-# --- documento real --------------------------------------------------------
-# Opcional: un Word real con el que probar. Sin la variable, la prueba se salta.
+# --- real document ---------------------------------------------------------
+# Optional: a real Word file to test with. Without the variable, the test is skipped.
 REPORTE = os.environ.get("ASISTENTE_REPORTE_PRUEBA", "")
 
 

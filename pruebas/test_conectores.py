@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Los conectores: interpretar el aula, sincronizar sin duplicar y el puente.
+"""The connectors: reading the virtual classroom, syncing without duplicating, and the bridge.
 
-Todo corre sin red y sin aula. La captura reproduce la forma que devuelve el
-servicio AJAX de Moodle con los nombres tal como los escribe el ITLA, que es
-la unica manera de tener pruebas de esto que se puedan correr siempre: el aula
-real esta detras de Cloudflare y no se deja consultar por un programa, que es
-precisamente el motivo de que el conector funcione como funciona.
+Everything runs with no network and no virtual classroom. The capture
+reproduces the shape Moodle's AJAX service returns, with the names as ITLA
+writes them, which is the only way to have tests for this that can always
+run: the real virtual classroom sits behind Cloudflare and does not let a
+program query it, which is precisely why the connector works the way it does.
 """
 import datetime
 import json
@@ -52,7 +52,7 @@ def captura():
         ]}
 
 
-# --- interpretar -----------------------------------------------------------
+# --- interpreting ----------------------------------------------------------
 @pytest.mark.parametrize("bruto,corto,esperado", [
     ("TIA-800 - Proyecto Final TIA (0301)", "TIA-800-0301",
      ("Proyecto Final TIA", "TIA-800", "0301")),
@@ -81,10 +81,10 @@ def test_las_entidades_html_se_limpian():
     assert "–" in tia["tareas"][1]["titulo"] or "-" in tia["tareas"][1]["titulo"]
 
 
-# --- lo que manda de verdad el aula del ITLA -------------------------------
-# Las capturas de arriba son las del modelo general de Moodle. El aula del
-# ITLA nombra sus cursos a su manera y manda dos eventos por cada entrega, y
-# eso solo se vio al sincronizar contra el aula real, el 26 de noviembre.
+# --- what ITLA's virtual classroom really sends ---------------------------
+# The captures above follow Moodle's general model. ITLA's virtual classroom
+# names its courses its own way and sends two events per assignment, and
+# that was only seen when syncing against the real virtual classroom, on November 26.
 def captura_itla():
     return {
         "sitio": AULA, "usuario": "4034",
@@ -109,10 +109,10 @@ def captura_itla():
 
 
 def test_el_cuatrimestre_dentro_del_nombre_no_se_queda_pegado():
-    """«Proyecto Final TIA 2026-C-3 Rina Maria Familia» es nombre y docente.
+    """«Proyecto Final TIA 2026-C-3 Rina Maria Familia» is a name and a teacher.
 
-    Sin separarlos, la materia se llama con el nombre de la docente detras, y
-    ese nombre acaba saliendo en la cita de cada respuesta.
+    Without separating them, the course is named with the teacher's name on the
+    end, and that name ends up in every answer's citation.
     """
     nombre, codigo, _ = campus.desmenuzar(
         "Proyecto Final TIA 2026-C-3 Rina Maria Familia",
@@ -122,7 +122,7 @@ def test_el_cuatrimestre_dentro_del_nombre_no_se_queda_pegado():
 
 
 def test_el_docente_sale_del_resumen_o_del_nombre():
-    """Moodle no trae un campo con el docente, pero el ITLA lo escribe dos veces."""
+    """Moodle has no field with the teacher, but ITLA writes it twice."""
     assert campus.docente_de(captura_itla()["cursos"][0]) == "Rina Maria Familia"
     assert campus.docente_de(
         {"fullname": "Seminario II 2026-C-3 Gregory Guillermo De La Rosa"}
@@ -131,10 +131,10 @@ def test_el_docente_sale_del_resumen_o_del_nombre():
 
 
 def test_los_dos_eventos_de_una_entrega_son_una_sola_entrega():
-    """El calendario manda «Vencimiento de X» y «X debería ser completado».
+    """The calendar sends «Vencimiento de X» and «X debería ser completado».
 
-    Son la misma actividad y apuntan a la misma direccion. Si entran las dos,
-    la pantalla de lo que vence enseña la misma entrega repetida.
+    They are the same activity and point to the same address. If both go in,
+    the screen of upcoming deadlines shows the same assignment twice.
     """
     tia = campus.interpretar(captura_itla())[0]
     assert tia["docente"] == "Rina Maria Familia"
@@ -149,7 +149,7 @@ def test_una_carga_sin_cursos_se_rechaza():
         campus.interpretar("ni siquiera es un objeto")
 
 
-# --- sincronizar -----------------------------------------------------------
+# --- syncing ---------------------------------------------------------------
 def test_sincronizar_deduce_el_periodo_activo_solo(limpio):
     r = campus.sincronizar(captura())
     assert r["materias"] == 4 and r["nuevas"] == 4
@@ -189,7 +189,7 @@ def test_sincronizar_deja_constancia_de_la_conexion(limpio):
     assert guardado["estado"] == "conectado" and guardado["sincronizado"]
 
 
-# --- el puente -------------------------------------------------------------
+# --- the bridge ------------------------------------------------------------
 @pytest.fixture
 def abierto():
     puerto, ficha = puente.arrancar()
@@ -224,8 +224,9 @@ def test_sin_la_ficha_no_se_acepta_nada(abierto):
 
 
 def test_otro_origen_se_rechaza_aunque_traiga_la_ficha(abierto):
-    """CORS no basta: con Content-Type de texto plano la peticion es «simple»,
-    el navegador la manda igual y solo impide leer la respuesta."""
+    """CORS is not enough: with a plain-text Content-Type the request is "simple",
+    the browser sends it anyway and only prevents reading the response.
+    """
     puerto, ficha = abierto
     codigo, _, cab = pedir(puerto, "/sincronizar?t=" + ficha, b'{"cursos":[]}',
                            origen="https://sitio-cualquiera.example")
@@ -266,8 +267,9 @@ def test_sin_aplicacion_registrada_lo_dice_claro():
 
 
 def test_los_permisos_que_se_piden_son_los_minimos():
-    """Pedir mas de lo que se usa es pedir de mas, y en un inquilino educativo
-    es ademas la forma mas rapida de que no te lo aprueben."""
+    """Asking for more than is used is asking too much, and in an education
+    tenant it is also the fastest way to get it turned down.
+    """
     assert set(teams.PERMISOS) == {"User.Read", "Team.ReadBasic.All",
                                    "Channel.ReadBasic.All",
                                    "ChannelMessage.Read.All", "Chat.Read"}

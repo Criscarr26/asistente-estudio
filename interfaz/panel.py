@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""El panel: lo que hay que saber nada mas abrir.
+"""The dashboard: what you need to know right on opening.
 
-El orden de la pantalla es el orden de urgencia, no el de la base de datos:
-primero lo que vence, luego las materias, y al final lo que se ha indizado.
-Un panel que empieza por «tienes 42 fragmentos» no le sirve a nadie el lunes
-por la manana.
+The order on screen is the order of urgency, not the database's: first what
+is due, then the courses, and last what has been indexed. A dashboard that
+starts with "you have 42 fragments" is no use to anyone on a Monday
+morning.
 """
 import datetime
 

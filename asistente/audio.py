@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Etapa 1: sacar del video una senal de audio que el reconocedor pueda leer.
+"""Stage 1: get an audio signal out of the video that the recognizer can read.
 
-No hace falta tener FFmpeg instalado aparte: PyAV trae las bibliotecas de
-FFmpeg dentro del propio paquete, asi que el sistema decodifica sin depender
-de nada que el estudiante tenga que instalar a mano.
+FFmpeg does not need to be installed separately: PyAV ships the FFmpeg
+libraries inside its own package, so the system decodes without depending on
+anything the student has to install by hand.
 """
 import hashlib
 import os
@@ -15,13 +15,13 @@ import numpy as np
 from .errores import (ArchivoIlegible, EspacioInsuficiente, FormatoNoAdmitido,
                       SinPistaDeAudio)
 
-TASA = 16000                      # la que esperan los modelos de habla
+TASA = 16000                      # the one speech models expect
 ADMITIDOS = (".mp4", ".mkv", ".mov", ".avi", ".webm",
              ".mp3", ".wav", ".m4a", ".ogg", ".flac")
 
 
 def validar(ruta):
-    """Comprueba lo que se puede comprobar antes de tocar el archivo."""
+    """Checks what can be checked before touching the file."""
     extension = os.path.splitext(ruta)[1].lower()
     if extension not in ADMITIDOS:
         raise FormatoNoAdmitido(extension, ADMITIDOS)
@@ -31,11 +31,11 @@ def validar(ruta):
 
 
 def resumen(ruta, trozo=1 << 20):
-    """Huella del archivo para no incorporar dos veces la misma grabacion.
+    """File fingerprint, so the same recording is not incorporated twice.
 
-    Se resumen el principio, el final y el tamano en lugar del archivo entero:
-    sobre un video de medio giga la diferencia es de minutos a milisegundos, y
-    dos grabaciones distintas no coinciden en las tres cosas a la vez.
+    The start, the end and the size are summarized instead of the whole file: on
+    a half-gigabyte video the difference is minutes versus milliseconds, and two
+    different recordings do not match on all three at once.
     """
     tam = os.path.getsize(ruta)
     h = hashlib.sha256(str(tam).encode())
@@ -48,7 +48,7 @@ def resumen(ruta, trozo=1 << 20):
 
 
 def espacio_suficiente(ruta, destino, holgura=2.5):
-    """El corpus y el indice ocupan bastante menos que el video, pero no cero."""
+    """The corpus and the index take much less space than the video, but not zero."""
     necesario = os.path.getsize(ruta) * holgura
     libre = shutil.disk_usage(destino).free
     if libre < necesario:
@@ -56,16 +56,16 @@ def espacio_suficiente(ruta, destino, holgura=2.5):
 
 
 def extraer_audio(ruta, avance=None):
-    """Devuelve la senal en mono a 16 kHz y la duracion real en segundos.
+    """Returns the signal in mono at 16 kHz and the real duration in seconds.
 
-    `avance` recibe los segundos ya decodificados y el total estimado, que es
-    lo que alimenta la barra de la pantalla de incorporacion.
+    `avance` receives the seconds already decoded and the estimated total, which
+    is what feeds the bar on the incorporation screen.
     """
     validar(ruta)
     nombre = os.path.basename(ruta)
     try:
         contenedor = av.open(ruta)
-    except Exception as e:                       # av lanza de todo
+    except Exception as e:                       # av raises all kinds of things
         raise ArchivoIlegible(nombre, type(e).__name__)
 
     with contenedor:
@@ -83,7 +83,7 @@ def extraer_audio(ruta, avance=None):
                     trozos.append(salida.to_ndarray().reshape(-1))
                 if avance and trozos:
                     avance(sum(len(t) for t in trozos) / TASA, total)
-            # El remuestreador guarda muestras a medio convertir; hay que vaciarlo.
+            # The resampler holds half-converted samples; it has to be flushed.
             for salida in remuestreador.resample(None):
                 trozos.append(salida.to_ndarray().reshape(-1))
         except Exception as e:

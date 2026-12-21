@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Etapa 6: redactar la respuesta a partir de los pasajes, citando el minuto.
+"""Stage 6: write the answer from the passages, citing the minute.
 
-El modelo de lenguaje corre en Ollama, en el propio equipo. Se le entrega la
-pregunta y los pasajes numerados, y se le prohibe anadir nada que no este en
-ellos. La comprobacion posterior es la que de verdad sostiene la promesa: una
-respuesta sin ninguna cita no se muestra.
+The language model runs in Ollama, on the computer itself. It is given the
+question and the numbered passages, and it is forbidden to add anything that
+is not in them. The check afterwards is what really keeps the promise: an
+answer with no citation at all is not shown.
 """
 import re
 
@@ -24,29 +24,29 @@ Reglas que no puedes romper:
 4. No menciones que existen "pasajes" ni expliques tu método: responde como quien recuerda la clase.
 5. Nunca escribas guiones largos."""
 
-# Estas dos reglas solo se anaden cuando en el contexto hay de verdad un pasaje
-# de chat. Dejarlas siempre puestas sale caro: con un corpus que solo tiene
-# clases y documentos, el modelo acaba escribiendo «esto sale de un chat, no del
-# material de la clase» sobre una grabacion de clase, porque la regla le sugiere
-# una distincion que en ese contexto no existe. Comprobado contra el corpus real
-# el 23 de noviembre de 2026.
+# These two rules are only added when the context really contains a chat
+# passage. Leaving them in all the time is costly: with a corpus that only has
+# classes and documents, the model ends up writing "this comes from a chat, not from
+# the class material" about a class recording, because the rule suggests a
+# distinction that does not exist in that context. Checked against the real corpus
+# on November 23, 2026.
 REGLAS_MIXTAS = """
 6. No todos los pasajes valen lo mismo. Si uno viene marcado como CONVERSACIÓN ENTRE ESTUDIANTES y otro es material de clase, y dicen cosas distintas, quédate con el material de clase y advierte en una frase que en el chat se decía otra cosa.
 7. Si lo único que sostiene tu respuesta es una conversación entre estudiantes, dilo explícitamente: «esto sale de un chat, no del material de la clase»."""
 
 
 def instrucciones_para(pasajes):
-    """Las reglas que aplican a este contexto, y ninguna mas."""
+    """The rules that apply to this context, and no others."""
     hay_chat = any((p.get("autoridad") or "oficial") == "estudiante"
                    for p in pasajes)
     return INSTRUCCIONES + (REGLAS_MIXTAS if hay_chat else "")
 
 
 def _donde(p):
-    """La cabecera de un pasaje: de donde sale y cuanto vale.
+    """A passage's header: where it comes from and how much it is worth.
 
-    El modelo necesita esto para poder cumplir las reglas 6 y 7. Sin saber que
-    un pasaje es de un chat, no hay forma de que lo advierta.
+    The model needs this to be able to follow rules 6 and 7. Without knowing
+    that a passage comes from a chat, there is no way for it to point that out.
     """
     tipo = p.get("tipo") or "clase"
     trozos = [p.get("titulo") or "sin título"]
@@ -85,14 +85,14 @@ def _conversar(mensajes, temperatura=0.2):
 
 
 def redactar(pregunta, pasajes):
-    """Devuelve el texto y la lista de pasajes realmente citados."""
+    """Returns the text and the list of passages actually cited."""
     texto = _conversar([
         {"role": "system", "content": instrucciones_para(pasajes)},
         {"role": "user", "content": "%s\n\nPregunta: %s" % (_contexto(pasajes), pregunta)},
     ])
     texto = texto.replace("—", ", ").replace("–", ", ")
 
-    # Validacion de salida: que cada numero citado exista y que haya alguno.
+    # Output validation: every cited number must exist and there must be at least one.
     usados = sorted({int(n) for n in re.findall(r"\[(\d+)\]", texto)
                      if 1 <= int(n) <= len(pasajes)})
     texto = re.sub(r"\[(\d+)\]",
@@ -103,11 +103,11 @@ def redactar(pregunta, pasajes):
 
 
 def marcas(citados):
-    """Las etiquetas que la pantalla pone bajo la respuesta.
+    """The labels the screen puts under the answer.
 
-    Cada una lleva ademas su procedencia, porque el requisito no se cumple
-    solo citando: hay que poder ver si lo citado es material de clase o un
-    mensaje, y de cuando.
+    Each one also carries where it comes from, because the requirement is not met
+    just by citing: it must be possible to see whether what is cited is class
+    material or a message, and from when.
     """
     vistas, salida = set(), []
     for p in citados:
@@ -125,10 +125,10 @@ def marcas(citados):
 
 
 def resumir_temas(fragmentos, cuantos=6):
-    """El indice de temas que aparece al abrir una clase.
+    """The topic index that appears when a class is opened.
 
-    Se le pasan los fragmentos con su minuto y devuelve una lista de
-    «mm:ss  asunto», que es lo que se pinta en la columna izquierda.
+    It is given the fragments with their minute and returns a list of
+    "mm:ss  subject", which is what is drawn in the left column.
     """
     muestra = []
     for f in fragmentos:
@@ -147,10 +147,10 @@ def resumir_temas(fragmentos, cuantos=6):
     texto = _conversar([{"role": "system", "content": instruccion},
                         {"role": "user", "content": cuerpo}], temperatura=0.1)
 
-    # El modelo cumple el formato casi siempre, pero no siempre: unas veces
-    # numera las lineas, otras separa con un guion o con dos puntos en vez de
-    # la barra. Como lo unico que hace falta es el minuto y el asunto, se
-    # aceptan todas esas variantes antes que devolver una lista vacia.
+    # The model follows the format almost always, but not always: sometimes it
+    # numbers the lines, other times it separates with a dash or a colon instead of
+    # the bar. Since all that is needed is the minute and the subject, all those
+    # variants are accepted rather than returning an empty list.
     temas = []
     patron = re.compile(r"^\s*(?:[-*•]|\d+[.)])?\s*(\d{1,2}):(\d{2})"
                         r"\s*(?:[|\-:–]\s*)?(.+)$")

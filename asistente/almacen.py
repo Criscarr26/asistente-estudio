@@ -1,25 +1,26 @@
 # -*- coding: utf-8 -*-
-"""El unico modulo que toca los almacenes D1 y D2.
+"""The only module that touches stores D1 and D2.
 
-D1 es una base SQLite con la estructura academica (periodos, asignaturas) y el
-corpus (fuentes, segmentos, fragmentos); D2 es la coleccion de vectores en
-ChromaDB. Nadie mas los abre: asi el formato puede cambiar sin tocar el resto,
-que es la regla que fija el capitulo 4.
+D1 is a SQLite database with the academic structure (terms, courses) and the
+corpus (sources, segments, fragments); D2 is the vector collection in
+ChromaDB. Nobody else opens them: that way the format can change without
+touching the rest, which is the rule chapter 4 sets.
 
-Sobre el modelo academico
--------------------------
-La primera version guardaba la asignatura como una columna de texto libre
-dentro de la tabla «clases». Eso ataba el asistente a las materias que alguien
-hubiera escrito a mano y a un solo cuatrimestre: no habia forma de saber que
-materias estan activas, quien las imparte, ni de separar lo de este periodo de
-lo del anterior. Aqui la estructura es explicita:
+About the academic model
+------------------------
+The first version stored the course as a free-text column inside the
+"clases" table. That tied the assistant to the courses someone had typed by
+hand and to a single term: there was no way to know which courses are
+active, who teaches them, or to separate this term's material from the
+previous one's. Here the structure is explicit:
 
     periodo  1--N  asignatura  1--N  fuente  1--N  fragmento
 
-Una «fuente» es cualquier cosa de la que se pueda responder: una clase grabada,
-un documento del aula, un anuncio del docente, el enunciado de una tarea o un
-mensaje de Teams. Todas se indizan igual y todas se citan igual, pero no todas
-valen lo mismo, y por eso cada una lleva su «autoridad».
+A "source" is anything that can be answered from: a recorded class, a
+virtual-classroom document, a teacher's announcement, an assignment
+statement or a Teams message. They are all indexed the same way and cited
+the same way, but they are not all worth the same, and that is why each one
+carries its "authority".
 """
 import os
 import sqlite3
@@ -29,13 +30,13 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _donde_guardar():
-    """Decide donde van los datos y los modelos.
+    """Decides where the data and the models go.
 
-    Por omision, dentro de la carpeta del programa: asi desinstalar es borrarla.
-    Pero si el programa vive en una carpeta que se sincroniza con la nube, eso
-    significaria subir mas de un gigabyte de modelos y las grabaciones enteras
-    a OneDrive, cosa que nadie pidio. En ese caso se apartan a la carpeta local
-    del usuario, que no se sincroniza.
+    By default, inside the program folder: that way uninstalling means deleting
+    it. But if the program lives in a folder that syncs to the cloud, that would
+    mean uploading more than a gigabyte of models and the whole recordings to
+    OneDrive, which nobody asked for. In that case they are moved to the user's
+    local folder, which does not sync.
     """
     propia = os.environ.get("ASISTENTE_DATOS")
     if propia:
@@ -55,22 +56,22 @@ BASE = os.path.join(DATOS, "corpus.sqlite")
 VECTORES = os.path.join(DATOS, "indice")
 GRABACIONES = os.path.join(DATOS, "grabaciones")
 MATERIALES = os.path.join(DATOS, "materiales")
-# Los modelos pueden vivir aparte de los datos: ocupan mas de medio giga y no
-# tiene sentido duplicarlos si se quiere probar con otro juego de datos, ni
-# volver a descargarlos por mover la carpeta del programa.
+# The models can live apart from the data: they take more than half a gigabyte and
+# there is no point duplicating them to try another data set, nor
+# downloading them again because the program folder was moved.
 MODELOS = os.environ.get("ASISTENTE_MODELOS") or os.path.join(CASA, "modelos")
 REGISTRO = os.path.join(CASA, "registro")
 
-# Los tipos de fuente y lo que vale cada uno. El orden de AUTORIDADES es el
-# orden de preferencia cuando dos fuentes se contradicen: lo que el docente
-# escribio en el aula pesa mas que lo que un companero recuerda en un chat.
+# The source types and what each one is worth. The order of AUTORIDADES is the
+# order of preference when two sources contradict each other: what the teacher
+# wrote in the virtual classroom weighs more than what a classmate remembers in a chat.
 TIPOS = ("clase", "documento", "anuncio", "tarea", "mensaje")
 AUTORIDADES = ("oficial", "docente", "estudiante")
 
-# En que se mide la posicion dentro de una fuente, que es lo que la cita tiene
-# que decir. Una grabacion va por minutos y un PDF por paginas, pero un .docx
-# no tiene paginas fijas: lo que se extrae de el son apartados, y llamarlos
-# paginas seria dar una referencia que no se puede comprobar.
+# What the position inside a source is measured in, which is what the citation has
+# to say. A recording goes by minutes and a PDF by pages, but a .docx
+# has no fixed pages: what is extracted from it are sections, and calling them
+# pages would give a reference that cannot be checked.
 UNIDADES = ("minuto", "pagina", "diapositiva", "apartado", "parrafo", "fecha")
 
 TABLAS = """
@@ -151,9 +152,9 @@ CREATE TABLE IF NOT EXISTS conexiones (
 );
 """
 
-# Los indices van aparte de las tablas porque no se pueden crear sobre una base
-# que todavia esta en el modelo viejo: nombran fuente_id, que alli no existe.
-# Se aplican cuando la migracion ya reconstruyo segmentos y fragmentos.
+# The indexes are kept apart from the tables because they cannot be created on a database
+# that is still on the old model: they name fuente_id, which does not exist there.
+# They are applied once the migration has rebuilt segments and fragments.
 INDICES = """
 CREATE INDEX IF NOT EXISTS i_seg_fuente ON segmentos(fuente_id, inicio);
 CREATE INDEX IF NOT EXISTS i_fra_fuente ON fragmentos(fuente_id, inicio);
@@ -166,10 +167,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS i_asig_nombre
 CREATE UNIQUE INDEX IF NOT EXISTS i_entrega_campus
   ON entregas(campus_id) WHERE campus_id IS NOT NULL;
 """
-# Los dos indices parciales de arriba son la regla contra los duplicados: la
-# identidad de una asignatura del aula virtual es su id de curso, y la de una
-# creada a mano, su nombre dentro del periodo. Sincronizar dos veces seguidas
-# deja exactamente las mismas materias.
+# The two partial indexes above are the rule against duplicates: the
+# identity of a virtual-classroom course is its course id, and that of one
+# created by hand, its name within the term. Syncing twice in a row
+# leaves exactly the same courses.
 
 _coleccion = None
 _listo = False
@@ -181,7 +182,7 @@ def preparar():
 
 
 def _cruda():
-    """Conexion sin esquema, para la propia migracion."""
+    """Connection without a schema, for the migration itself."""
     preparar()
     cx = sqlite3.connect(BASE, timeout=30)
     cx.row_factory = sqlite3.Row
@@ -190,10 +191,10 @@ def _cruda():
 
 
 def conexion():
-    """La conexion que usa todo el mundo. Migra una vez por proceso.
+    """The connection everyone uses. Migrates once per process.
 
-    La bandera se levanta antes de migrar y no despues: la migracion abre sus
-    propias conexiones para resellar D2, y sin eso se llamaria a si misma.
+    The flag is raised before migrating, not after: the migration opens its own
+    connections to reseal D2, and without this it would call itself.
     """
     global _listo
     if not _listo:
@@ -210,7 +211,7 @@ def conexion():
 
 
 def coleccion():
-    """D2. Se abre una sola vez: Chroma tarda en arrancar."""
+    """D2. Opened only once: Chroma is slow to start."""
     global _coleccion
     if _coleccion is None:
         preparar()
@@ -222,8 +223,9 @@ def coleccion():
 
 
 def anotar(que):
-    """Bitacora: una linea por paso, que es lo que permite reconstruir un
-    procesamiento fallido."""
+    """Log: one line per step, which is what makes it possible to rebuild a
+    failed processing run.
+    """
     preparar()
     ruta = os.path.join(REGISTRO, time.strftime("%Y-%m") + ".log")
     with open(ruta, "a", encoding="utf-8") as f:
@@ -234,19 +236,18 @@ def ahora():
     return time.strftime("%Y-%m-%d %H:%M:%S")
 
 
-# --- migracion desde la primera version -----------------------------------
+# --- migration from the first version -------------------------------------
 def migrar():
-    """Sube los datos de la tabla «clases» al modelo academico.
+    """Moves the data from the "clases" table to the academic model.
 
-    La primera version tenia una sola tabla con la asignatura escrita a mano.
-    Aqui cada valor distinto de esa columna se convierte en una asignatura de
-    un periodo «sin clasificar», y cada clase en una fuente de tipo «clase».
+    The first version had a single table with the course typed by hand. Here
+    each distinct value of that column becomes a course in an "unclassified"
+    term, and each class becomes a source of type "clase".
 
-    Lo importante es que los identificadores de fragmento no cambian: el id de
-    cada fragmento es el que nombra su vector en D2 (por ejemplo «f17»), de
-    modo que conservarlos evita volver a calcular los vectores, que son minutos
-    de CPU. Solo se reescribe la metadata de cada vector para que lleve la
-    asignatura y el periodo nuevos.
+    What matters is that the fragment ids do not change: each fragment's id is
+    the one that names its vector in D2 (for example "f17"), so keeping them
+    avoids recomputing the vectors, which takes minutes of CPU. Only each
+    vector's metadata is rewritten so it carries the new course and term.
     """
     cx = _cruda()
     try:
@@ -262,7 +263,7 @@ def migrar():
 
 
 def _migrar_en(cx):
-    """El trabajo real, sobre una conexion sin esquema aplicado."""
+    """The real work, on a connection with no schema applied."""
     try:
         tablas = {f["name"] for f in cx.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}
@@ -306,8 +307,8 @@ def _migrar_en(cx):
                  v["resumen"], v.get("estado") or "lista", v.get("avance") or 0,
                  v.get("temas"), v.get("creada") or ahora()))
 
-        # Los segmentos y fragmentos conservan su id; solo cambia el nombre de
-        # la columna que apunta al padre.
+        # Segments and fragments keep their id; only the name of the column
+        # that points to the parent changes.
         for tabla, extra in (("segmentos", "hablante"), ("fragmentos", "hablantes")):
             cx.executescript("ALTER TABLE %s RENAME TO %s_viejo" % (tabla, tabla))
             cx.executescript(TABLAS)
@@ -326,13 +327,13 @@ def _migrar_en(cx):
 
 
 def _resellar_vectores():
-    """Reescribe la metadata de D2 sin recalcular un solo vector.
+    """Rewrites D2's metadata without recomputing a single vector.
 
-    No vale con update: Chroma fusiona las claves que se le pasan con las que
-    ya habia, de modo que la clase_id del modelo viejo sobreviviria al
-    resellado y quedaria metadata muerta en el indice. Hay que borrar y volver
-    a insertar. Lo que no se toca son los vectores: se leen ya calculados y se
-    reinsertan tal cual, que es lo que ahorra los minutos de CPU.
+    update is not enough: Chroma merges the keys it is given with the ones it
+    already had, so the old model's clase_id would survive the resealing and
+    leave dead metadata in the index. It has to delete and insert again. What is
+    not touched are the vectors: they are read already computed and reinserted
+    as they are, which is what saves the minutes of CPU.
     """
     try:
         col = coleccion()
@@ -373,10 +374,10 @@ def _resellar_vectores():
 
 
 def _sello(fila, inicio, fin, hablantes):
-    """La metadata que acompana a cada vector en D2.
+    """The metadata that goes with each vector in D2.
 
-    Es lo que permite filtrar por materia, periodo o tipo de documento sin
-    tocar SQLite durante la busqueda, y lo que la respuesta usa para citar.
+    It is what makes it possible to filter by course, term or document type
+    without touching SQLite during the search, and what the answer uses to cite.
     """
     try:
         unidad = fila["unidad"] or "minuto"
@@ -396,7 +397,7 @@ def _sello(fila, inicio, fin, hablantes):
             "hablantes": hablantes or ""}
 
 
-# --- periodos --------------------------------------------------------------
+# --- terms -----------------------------------------------------------------
 def crear_periodo(codigo, nombre, inicio=None, fin=None, activo=False):
     with conexion() as cx:
         cx.execute("INSERT OR IGNORE INTO periodos (codigo, nombre, inicio, fin) "
@@ -434,10 +435,10 @@ def listar_periodos():
             " materias FROM periodos p ORDER BY COALESCE(p.inicio,'') DESC, p.id DESC")]
 
 
-# --- asignaturas -----------------------------------------------------------
+# --- courses ---------------------------------------------------------------
 def guardar_asignatura(periodo_id, nombre, codigo=None, docente=None, seccion=None,
                        origen="manual", campus_id=None, url=None, estado="activa"):
-    """Crea la asignatura o actualiza la que ya existe. Nunca duplica."""
+    """Creates the course or updates the one that already exists. Never duplicates."""
     campus_id = str(campus_id) if campus_id not in (None, "") else None
     with conexion() as cx:
         fila = None
@@ -499,10 +500,10 @@ def leer_asignatura(asignatura_id):
 
 
 def concluir_ausentes(periodo_id, vistas):
-    """Marca como concluida la materia del periodo que el aula ya no lista.
+    """Marks as finished the term's course that the virtual classroom no longer lists.
 
-    No se borra: el requisito es conservar el historico y distinguir lo activo
-    de lo que ya paso, no perder lo que se indizo de un cuatrimestre anterior.
+    It is not deleted: the requirement is to keep the history and tell what is
+    active from what is over, not to lose what was indexed in a previous term.
     """
     vistas = [str(v) for v in vistas if v]
     with conexion() as cx:
@@ -517,7 +518,7 @@ def concluir_ausentes(periodo_id, vistas):
                        "WHERE periodo_id = ? AND origen = 'campus'", (periodo_id,))
 
 
-# --- fuentes ---------------------------------------------------------------
+# --- sources ---------------------------------------------------------------
 def existe_fuente(huella):
     with conexion() as cx:
         fila = cx.execute("SELECT id, titulo FROM fuentes WHERE huella = ?",
@@ -606,9 +607,9 @@ def borrar_fuente(fuente_id):
         pass
 
 
-# --- escritura del canal de procesamiento ---------------------------------
+# --- processing pipeline writes --------------------------------------------
 def guardar_analisis(fuente_id, segmentos, fragmentos, vectores):
-    """Escribe de una vez en D1 y en D2."""
+    """Writes to D1 and D2 in one go."""
     with conexion() as cx:
         cx.execute("DELETE FROM segmentos WHERE fuente_id = ?", (fuente_id,))
         cx.execute("DELETE FROM fragmentos WHERE fuente_id = ?", (fuente_id,))
@@ -644,14 +645,14 @@ def guardar_analisis(fuente_id, segmentos, fragmentos, vectores):
            % (fuente_id, len(segmentos), len(fragmentos)))
 
 
-# --- lectura del canal de consulta ----------------------------------------
+# --- query pipeline reads --------------------------------------------------
 def buscar(vector, cuantos=6, fuente_id=None, asignatura_id=None, periodo=None,
            tipos=None, autoridades=None):
-    """Los fragmentos mas proximos, con su distancia y su procedencia.
+    """The closest fragments, with their distance and where they come from.
 
-    Los filtros son el motivo de que la metadata viaje con el vector: se puede
-    pedir «solo esta materia, solo documentos oficiales» sin traer medio corpus
-    a memoria para descartarlo despues.
+    The filters are the reason the metadata travels with the vector: you can ask
+    for "only this course, only official documents" without pulling half the
+    corpus into memory to throw it away afterwards.
     """
     clausulas = []
     if fuente_id is not None:
@@ -683,9 +684,9 @@ def buscar(vector, cuantos=6, fuente_id=None, asignatura_id=None, periodo=None,
     return salida
 
 
-# --- entregas y plazos -----------------------------------------------------
+# --- assignments and deadlines ---------------------------------------------
 def guardar_entregas(asignatura_id, entregas):
-    """Vuelca las tareas de una materia. Idempotente por id del aula."""
+    """Dumps a course's assignments. Idempotent by virtual-classroom id."""
     with conexion() as cx:
         for e in entregas:
             campus_id = str(e.get("campus_id") or "") or None
@@ -729,10 +730,11 @@ def listar_entregas(asignatura_id=None, periodo_id=None, pendientes=False):
             "ORDER BY COALESCE(e.vence, '9999') ASC" % filtro, valores)]
 
 
-# --- estado de las conexiones ---------------------------------------------
+# --- connection status -----------------------------------------------------
 def fijar_conexion(servicio, estado, cuenta=None, detalle=None, sincronizado=False):
-    """Guarda el estado de un conector. Nunca guarda credenciales: los tokens
-    viven en el llavero del sistema operativo, no en la base."""
+    """Saves a connector's status. It never stores credentials: the tokens
+    live in the operating system's keyring, not in the database.
+    """
     sello = ahora() if sincronizado else None
     with conexion() as cx:
         cx.execute(
@@ -754,9 +756,9 @@ def estado_conexion(servicio=None):
         return {f["servicio"]: dict(f) for f in cx.execute("SELECT * FROM conexiones")}
 
 
-# --- resumen para el panel -------------------------------------------------
+# --- summary for the dashboard ---------------------------------------------
 def panorama():
-    """Los numeros que abren el panel, en una sola pasada."""
+    """The numbers that open the dashboard, in a single pass."""
     periodo = periodo_activo()
     pid = periodo["id"] if periodo else None
     with conexion() as cx:

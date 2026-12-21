@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Etapa 3: decir quien habla en cada segmento.
+"""Stage 3: say who is speaking in each segment.
 
-El reporte 4 preveia pyannote.audio. Al construirlo se descarto, y conviene
-dejar dicho por que: sus modelos estan tras una cuenta y una aceptacion de
-licencia en Hugging Face, de modo que el sistema dejaria de funcionar sin
-registrarse, y una de las condiciones del proyecto es que todo corra en el
-equipo sin cuentas ni servicios de terceros.
+Report 4 planned on pyannote.audio. It was dropped during the build, and it is
+worth recording why: its models sit behind an account and a license
+acceptance on Hugging Face, so the system would stop working without signing
+up, and one of the project's conditions is that everything runs on the
+computer with no accounts or third-party services.
 
-En su lugar se hace una diarizacion propia y mas modesta: de cada segmento se
-extrae una firma espectral, las firmas se agrupan y el grupo que mas tiempo
-habla se toma por el docente. Distingue bien dos voces separadas y se equivoca
-cuando se solapan; es una simplificacion declarada, no un descuido.
+Instead, a homemade and more modest diarization is done: a spectral signature
+is extracted from each segment, the signatures are clustered and the group
+that speaks the longest is taken to be the teacher. It tells two separate
+voices apart well and gets it wrong when they overlap; it is a stated
+simplification, not an oversight.
 """
 import numpy as np
 import torch
@@ -19,13 +20,14 @@ from sklearn.metrics import silhouette_score
 
 TASA = 16000
 MELS = 40
-MINIMO = 1.2          # segundos: por debajo de esto la firma es puro ruido
+MINIMO = 1.2          # seconds: below this the signature is pure noise
 MAX_VOCES = 5
 
 
 def _banco_mel(n_fft, mels, tasa):
-    """Filtros triangulares en escala mel, construidos a mano para no
-    arrastrar torchaudio solo por esto."""
+    """Triangular mel-scale filters, built by hand so as not to
+    pull in torchaudio just for this.
+    """
     def a_mel(f):
         return 2595.0 * np.log10(1.0 + f / 700.0)
 
@@ -50,7 +52,7 @@ _BANCO = _banco_mel(512, MELS, TASA)
 
 
 def _firma(trozo):
-    """Media y desviacion del log-mel: ochenta numeros que describen la voz."""
+    """Mean and deviation of the log-mel: eighty numbers that describe the voice."""
     if len(trozo) < 512:
         return None
     x = torch.from_numpy(np.ascontiguousarray(trozo))
@@ -61,15 +63,15 @@ def _firma(trozo):
     return np.concatenate([mel.mean(axis=1), mel.std(axis=1)])
 
 
-# Silueta minima para fiarse de la separacion. Por debajo de 0.50 se acepta
-# que los grupos no son voces: medido sobre dos clases reales, estas firmas dan
-# 0.355 y 0.348, de modo que lo que agrupan es el nivel de grabacion o el ruido
-# de fondo, no quien habla. El sistema lo declara en vez de inventar nombres.
+# Minimum silhouette to trust the separation. Below 0.50 it is accepted
+# that the groups are not voices: measured on two real classes, these signatures give
+# 0.355 and 0.348, so what they group is the recording level or the background
+# noise, not who is speaking. The system says so instead of inventing names.
 FIABLE = 0.50
 
 
 def _cuantas_voces(X):
-    """Devuelve el numero de grupos y lo bien separados que estan."""
+    """Returns the number of groups and how well separated they are."""
     if len(X) < 4:
         return 1, 0.0
     mejor, cuantas = -1.0, 1
@@ -84,11 +86,12 @@ def _cuantas_voces(X):
 
 
 def _suavizar(etiquetas, ventana=2):
-    """Quita los cambios de hablante de un solo segmento.
+    """Removes speaker changes that last a single segment.
 
-    En una clase nadie se turna frase a frase: quien toma la palabra la
-    sostiene. Un cambio aislado entre dos tramos del mismo hablante es casi
-    siempre un fallo de la agrupacion, y se corrige por mayoria del vecindario.
+    In a class nobody takes turns sentence by sentence: whoever takes the floor
+    keeps it. An isolated change between two stretches of the same speaker is
+    almost always a clustering error, and it is corrected by neighborhood
+    majority.
     """
     salida = etiquetas.copy()
     for i in range(len(etiquetas)):
@@ -99,7 +102,7 @@ def _suavizar(etiquetas, ventana=2):
 
 
 def atribuir(senal, segmentos, avance=None):
-    """Pone a cada segmento su etiqueta de hablante, en el mismo objeto."""
+    """Gives each segment its speaker label, on the same object."""
     largos = [s for s in segmentos if (s.fin - s.inicio) >= MINIMO]
     firmas, utiles = [], []
     for i, s in enumerate(largos):
@@ -111,7 +114,7 @@ def atribuir(senal, segmentos, avance=None):
             avance(i + 1, len(largos))
 
     def sin_separar():
-        """No se pudo distinguir quien habla: no se atribuye a nadie."""
+        """It could not tell who is speaking: nothing is attributed to anyone."""
         for s in segmentos:
             s.hablante = ""
         return segmentos
@@ -129,8 +132,8 @@ def atribuir(senal, segmentos, avance=None):
     etiquetas = AgglomerativeClustering(n_clusters=k, linkage="ward").fit_predict(X)
     etiquetas = _suavizar(etiquetas)
 
-    # Un grupo que apenas habla casi siempre es ruido de la agrupacion, no una
-    # persona: se absorbe en el mayoritario antes de ponerle nombre a nadie.
+    # A group that barely speaks is almost always clustering noise, not a
+    # person: it is absorbed into the majority one before anyone is given a name.
     total = len(etiquetas)
     conteo = {e: int((etiquetas == e).sum()) for e in set(etiquetas)}
     mayor = max(conteo, key=conteo.get)
@@ -138,8 +141,8 @@ def atribuir(senal, segmentos, avance=None):
     if len(set(etiquetas)) < 2:
         return sin_separar()
 
-    # El que mas tiempo habla en una clase es el docente; el resto, estudiantes
-    # numerados por el orden en que intervienen.
+    # Whoever speaks the longest in a class is the teacher; the rest are students
+    # numbered by the order in which they speak.
     tiempo = {}
     primera = {}
     for s, e in zip(utiles, etiquetas):
@@ -154,7 +157,7 @@ def atribuir(senal, segmentos, avance=None):
     for s, e in zip(utiles, etiquetas):
         s.hablante = nombre[e]
 
-    # Los segmentos cortos heredan la etiqueta del largo mas proximo en el tiempo.
+    # Short segments inherit the label of the closest long one in time.
     puestos = [s for s in segmentos if s.hablante]
     for s in segmentos:
         if not s.hablante and puestos:
